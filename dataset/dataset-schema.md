@@ -1,4 +1,4 @@
-# PolyEats - dataset schema version 1.2.1
+# PolyEats - dataset schema version 1.2.2
 
 Specification for the published dataset: file layout, node/edge schema, enums, and serialization rules.
 
@@ -79,7 +79,7 @@ recoverable. An `external` target is resolved by source in the repo (a
 |---|---|
 | `service`, `client`, `external`, `broker` | bare name, for example `order-state` |
 | `datastore` | `db:<name>` |
-| `destination` | `dest:<name>` |
+| `destination` | `dest:<broker>:<name>`, `<broker>` being the hosting broker's node id |
 
 Bare names share one namespace and must be globally unique across the four
 kinds that use them.
