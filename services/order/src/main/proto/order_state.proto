@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package orderstate;
+
+option java_package = "com.polyeats.orderstate";
+option java_multiple_files = true;
+
+service OrderState {
+  rpc Create(CreateRequest) returns (CreateResponse);
+}
+
+message CreateRequest {
+  string order_id = 1;
+  string account_id = 2;
+  string restaurant_id = 3;
+  int64 amount = 4;
+}
+
+message CreateResponse {}

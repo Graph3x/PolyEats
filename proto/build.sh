@@ -37,3 +37,7 @@ cp proto/geocoding.proto services/address/src/main/proto/geocoding.proto
 echo "order-state (proto copy)"
 mkdir -p services/order-state/src/main/proto
 cp proto/order_state.proto services/order-state/src/main/proto/order_state.proto
+
+echo "order (proto copy)"
+mkdir -p services/order/src/main/proto
+cp proto/order_state.proto services/order/src/main/proto/order_state.proto
