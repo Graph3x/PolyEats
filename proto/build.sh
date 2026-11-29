@@ -33,3 +33,7 @@ python -m grpc_tools.protoc -I proto \
 echo "address (proto copy)"
 mkdir -p services/address/src/main/proto
 cp proto/geocoding.proto services/address/src/main/proto/geocoding.proto
+
+echo "order-state (proto copy)"
+mkdir -p services/order-state/src/main/proto
+cp proto/order_state.proto services/order-state/src/main/proto/order_state.proto
