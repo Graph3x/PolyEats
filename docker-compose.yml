@@ -13,7 +13,7 @@ x-jwks: &jwks
   JWKS_URL: http://auth:8080/.well-known/jwks.json
 
 x-amqp: &amqp
-  AMQP_URL: amqp://polyeats:polyeats@rabbitmq:5672/
+  AMQP_URL: amqp://polyeats:polyeats@rabbitmq:5672
 
 x-healthcheck: &healthcheck
   test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/health"]
