@@ -26,6 +26,10 @@ CREATE ROLE promotion LOGIN PASSWORD 'promotion';
 CREATE DATABASE promotion OWNER promotion;
 REVOKE CONNECT ON DATABASE promotion FROM PUBLIC;
 
+CREATE ROLE "order-state" LOGIN PASSWORD 'order-state';
+CREATE DATABASE "order-state" OWNER "order-state";
+REVOKE CONNECT ON DATABASE "order-state" FROM PUBLIC;
+
 \c address
 SET ROLE address;
 \i /schemas/address.sql
@@ -53,3 +57,7 @@ SET ROLE review;
 \c promotion
 SET ROLE promotion;
 \i /schemas/promotion.sql
+
+\c order-state
+SET ROLE "order-state";
+\i /schemas/order-state.sql
