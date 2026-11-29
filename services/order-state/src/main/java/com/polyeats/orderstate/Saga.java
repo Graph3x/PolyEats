@@ -29,6 +29,10 @@ public class Saga {
         public Dropped(String reason) {
             super(reason);
         }
+
+        public Dropped(String reason, Throwable cause) {
+            super(reason, cause);
+        }
     }
 
     private static final List<Order.Status> ASSIGNABLE = List.of(IN_PROGRESS, PICKED_UP, DELIVERED);
@@ -173,7 +177,7 @@ public class Saga {
         try {
             return json.readTree(raw);
         } catch (IOException e) {
-            throw new Dropped("malformed body");
+            throw new Dropped("malformed body", e);
         }
     }
 

@@ -12,6 +12,7 @@ import com.rabbitmq.client.Envelope;
 import io.quarkus.logging.Log;
 import io.quarkus.runtime.StartupEvent;
 
+import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
@@ -22,6 +23,7 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @ApplicationScoped
 public class Broker {
@@ -51,13 +53,14 @@ public class Broker {
 
     @Inject Saga saga;
 
+    private final AtomicBoolean ready = new AtomicBoolean();
+    private Connection connection;
     private Channel publisher;
-    private volatile boolean ready;
 
     void start(@Observes StartupEvent event) throws Exception {
         ConnectionFactory factory = new ConnectionFactory();
         factory.setUri(url);
-        Connection connection = factory.newConnection("order-state");
+        connection = factory.newConnection("order-state");
 
         Channel setup = connection.createChannel();
         setup.exchangeDeclare(EVENTS, BuiltinExchangeType.TOPIC, DURABLE);
@@ -88,11 +91,18 @@ public class Broker {
                     }
                 });
 
-        ready = true;
+        ready.set(true);
+    }
+
+    @PreDestroy
+    void stop() throws IOException {
+        if (connection != null) {
+            connection.close();
+        }
     }
 
     public boolean ready() {
-        return ready;
+        return ready.get();
     }
 
     public synchronized void publish(String exchange, String routingKey, Object body) {
