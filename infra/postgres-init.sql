@@ -30,6 +30,10 @@ CREATE ROLE "order-state" LOGIN PASSWORD 'order-state';
 CREATE DATABASE "order-state" OWNER "order-state";
 REVOKE CONNECT ON DATABASE "order-state" FROM PUBLIC;
 
+CREATE ROLE "order" LOGIN PASSWORD 'order';
+CREATE DATABASE "order" OWNER "order";
+REVOKE CONNECT ON DATABASE "order" FROM PUBLIC;
+
 \c address
 SET ROLE address;
 \i /schemas/address.sql
@@ -61,3 +65,7 @@ SET ROLE promotion;
 \c order-state
 SET ROLE "order-state";
 \i /schemas/order-state.sql
+
+\c order
+SET ROLE "order";
+\i /schemas/order.sql

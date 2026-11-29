@@ -70,6 +70,7 @@ services:
       - ./services/review/db/schema.sql:/schemas/review.sql:ro
       - ./services/promotion/db/schema.sql:/schemas/promotion.sql:ro
       - ./services/order-state/db/schema.sql:/schemas/order-state.sql:ro
+      - ./services/order/db/schema.sql:/schemas/order.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U polyeats"]
       interval: 5s
