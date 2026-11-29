@@ -139,6 +139,17 @@
       "delivery": null
     },
     {
+      "id": "db:order",
+      "kind": "datastore",
+      "language": null,
+      "stack": "postgres",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
       "id": "db:order-state",
       "kind": "datastore",
       "language": null,
@@ -220,6 +231,17 @@
       "kind": "service",
       "language": "python",
       "stack": "fastapi",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "order",
+      "kind": "service",
+      "language": "java",
+      "stack": "quarkus",
       "broker": null,
       "native_kind": null,
       "native_name": null,
@@ -1454,6 +1476,44 @@
       "observed": false
     },
     {
+      "id": "gateway.order.7d5636",
+      "caller": "gateway",
+      "caller_endpoint": "GET /order/orders/{id}",
+      "callee": "order",
+      "callee_endpoint": "GET /orders/{id}",
+      "type": "rest",
+      "pattern": [
+        "closure-captured",
+        "lookup-table"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "gateway.order.b7ab8f",
+      "caller": "gateway",
+      "caller_endpoint": "POST /order/orders",
+      "callee": "order",
+      "callee_endpoint": "POST /orders",
+      "type": "rest",
+      "pattern": [
+        "closure-captured",
+        "lookup-table"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "gateway.restaurant.4874fe",
       "caller": "gateway",
       "caller_endpoint": "POST /restaurant/restaurants",
@@ -2127,6 +2187,145 @@
       "callee_endpoint": "Geocoding/ReverseGeocode",
       "type": "grpc",
       "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order.auth.997ab8",
+      "caller": "order",
+      "caller_endpoint": null,
+      "callee": "auth",
+      "callee_endpoint": "GET /.well-known/jwks.json",
+      "type": "rest",
+      "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order.cart.067cdd",
+      "caller": "order",
+      "caller_endpoint": "POST /orders",
+      "callee": "cart",
+      "callee_endpoint": "GET /carts/{account_id}",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order.cart.36be9a",
+      "caller": "order",
+      "caller_endpoint": "POST /orders",
+      "callee": "cart",
+      "callee_endpoint": "DELETE /carts/{account_id}",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order.db:order.9c6c54",
+      "caller": "order",
+      "caller_endpoint": "GET /orders/{id}",
+      "callee": "db:order",
+      "callee_endpoint": "orders",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order.db:order.a7a0d3",
+      "caller": "order",
+      "caller_endpoint": "GET /orders/{id}",
+      "callee": "db:order",
+      "callee_endpoint": "order_lines",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order.db:order.da2709",
+      "caller": "order",
+      "caller_endpoint": "POST /orders",
+      "callee": "db:order",
+      "callee_endpoint": "order_lines",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order.db:order.ec5ca5",
+      "caller": "order",
+      "caller_endpoint": "POST /orders",
+      "callee": "db:order",
+      "callee_endpoint": "orders",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order.order-state.0fe499",
+      "caller": "order",
+      "caller_endpoint": "POST /orders",
+      "callee": "order-state",
+      "callee_endpoint": "OrderState/Create",
+      "type": "grpc",
+      "pattern": [
+        "client-wrapper",
         "env-var-config"
       ],
       "routing_key": null,
