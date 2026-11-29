@@ -324,6 +324,23 @@ services:
     networks:
       - polyeats
 
+  order-state:
+    build: ./services/order-state
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: [*otel, *jwks, *amqp]
+      OTEL_SERVICE_NAME: order-state
+      POSTGRES_URL: jdbc:postgresql://postgres:5432/order-state
+      POSTGRES_USER: order-state
+      POSTGRES_PASSWORD: order-state
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
   external:
     build: ./infra/external
     healthcheck: *healthcheck
