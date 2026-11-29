@@ -73,14 +73,20 @@ public class Broker {
 
         Channel consumer = connection.createChannel();
         consumer.basicQos(PREFETCH);
-        consumer.basicConsume(QUEUE, !AUTO_ACK, new DefaultConsumer(consumer) {
-            @Override
-            public void handleDelivery(
-                    String tag, Envelope envelope, AMQP.BasicProperties properties, byte[] body)
-                    throws IOException {
-                deliver(getChannel(), envelope, body);
-            }
-        });
+        consumer.basicConsume(
+                QUEUE,
+                !AUTO_ACK,
+                new DefaultConsumer(consumer) {
+                    @Override
+                    public void handleDelivery(
+                            String tag,
+                            Envelope envelope,
+                            AMQP.BasicProperties properties,
+                            byte[] body)
+                            throws IOException {
+                        deliver(getChannel(), envelope, body);
+                    }
+                });
 
         ready = true;
     }

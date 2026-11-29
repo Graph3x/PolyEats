@@ -32,26 +32,33 @@ public class Saga {
     }
 
     private static final List<Order.Status> ASSIGNABLE = List.of(IN_PROGRESS, PICKED_UP, DELIVERED);
+    private static final String ADVANCE = "status = ?1 where orderId = ?2 and status = ?3";
+    private static final String MARK_READY = "ready = true where orderId = ?1 and status = ?2";
+    private static final String PICK_UP =
+            "status = ?1 where orderId = ?2 and status = ?3 and ready = true";
+    private static final String ASSIGN = "courierId = ?1 where orderId = ?2 and status in ?3";
 
     @Inject Broker broker;
 
     @Inject ObjectMapper json;
 
     public void create(String orderId, String accountId, String restaurantId, long amount) {
-        Order order = QuarkusTransaction.requiringNew().call(() -> {
-            Order existing = Order.findById(orderId);
-            if (existing != null) {
-                return existing;
-            }
-            Order created = new Order();
-            created.orderId = orderId;
-            created.accountId = accountId;
-            created.restaurantId = restaurantId;
-            created.amount = amount;
-            created.status = amount == 0 ? AWAITING_RESTAURANT : PENDING_PAYMENT;
-            created.persist();
-            return created;
-        });
+        Order order =
+                QuarkusTransaction.requiringNew()
+                        .call(() -> {
+                            Order existing = Order.findById(orderId);
+                            if (existing != null) {
+                                return existing;
+                            }
+                            Order created = new Order();
+                            created.orderId = orderId;
+                            created.accountId = accountId;
+                            created.restaurantId = restaurantId;
+                            created.amount = amount;
+                            created.status = amount == 0 ? AWAITING_RESTAURANT : PENDING_PAYMENT;
+                            created.persist();
+                            return created;
+                        });
         if (order.status == PENDING_PAYMENT) {
             broker.publish(
                     Broker.COMMANDS,
@@ -69,52 +76,69 @@ public class Saga {
             case "payment.authorized" ->
                     announce(advance(id, PENDING_PAYMENT, AWAITING_RESTAURANT), "order.placed");
             case "payment.declined" ->
-                    announce(advance(id, PENDING_PAYMENT, CANCELLED), "order.cancelled", Map.of("reason", "declined"));
+                    announce(
+                            advance(id, PENDING_PAYMENT, CANCELLED),
+                            "order.cancelled",
+                            Map.of("reason", "declined"));
             case "payment.refunded" ->
-                    announce(advance(id, REFUNDING, CANCELLED), "order.cancelled", Map.of("reason", "rejected"));
+                    announce(
+                            advance(id, REFUNDING, CANCELLED),
+                            "order.cancelled",
+                            Map.of("reason", "rejected"));
             case "order.external.accepted" -> {
                 String pickupAt = text(body, "pickup_at");
-                announce(advance(id, AWAITING_RESTAURANT, IN_PROGRESS), "order.accepted", Map.of("pickup_at", pickupAt));
+                announce(
+                        advance(id, AWAITING_RESTAURANT, IN_PROGRESS),
+                        "order.accepted",
+                        Map.of("pickup_at", pickupAt));
             }
             case "order.external.rejected" -> {
                 if (find(id).amount == 0) {
-                    announce(advance(id, AWAITING_RESTAURANT, CANCELLED), "order.cancelled", Map.of("reason", "rejected"));
+                    announce(
+                            advance(id, AWAITING_RESTAURANT, CANCELLED),
+                            "order.cancelled",
+                            Map.of("reason", "rejected"));
                 } else {
                     advance(id, AWAITING_RESTAURANT, REFUNDING);
                     broker.publish(Broker.COMMANDS, "payment.cmd.refund", Map.of("order_id", id));
                 }
             }
-            case "order.external.ready" -> announce(
-                    apply(id, order -> order.status == IN_PROGRESS && order.ready,
-                            "ready = true where orderId = ?1 and status = ?2", id, IN_PROGRESS),
-                    "order.ready");
-            case "order.external.picked_up" -> announce(
-                    apply(id, order -> order.status == PICKED_UP,
-                            "status = ?1 where orderId = ?2 and status = ?3 and ready = true",
-                            PICKED_UP, id, IN_PROGRESS),
-                    "order.picked_up");
+            case "order.external.ready" -> {
+                Predicate<Order> done = order -> order.status == IN_PROGRESS && order.ready;
+                announce(apply(id, done, MARK_READY, id, IN_PROGRESS), "order.ready");
+            }
+            case "order.external.picked_up" -> {
+                Predicate<Order> done = order -> order.status == PICKED_UP;
+                announce(apply(id, done, PICK_UP, PICKED_UP, id, IN_PROGRESS), "order.picked_up");
+            }
             case "order.external.delivered" ->
                     announce(advance(id, PICKED_UP, DELIVERED), "order.delivered");
             case "courier.assigned" -> {
                 String courierId = text(body, "courier_id");
-                apply(id, order -> ASSIGNABLE.contains(order.status) && courierId.equals(order.courierId),
-                        "courierId = ?1 where orderId = ?2 and status in ?3", courierId, id, ASSIGNABLE);
+                Predicate<Order> done =
+                        order ->
+                                ASSIGNABLE.contains(order.status)
+                                        && courierId.equals(order.courierId);
+                apply(id, done, ASSIGN, courierId, id, ASSIGNABLE);
             }
             default -> throw new Dropped("unknown routing key");
         }
     }
 
     private Order advance(String id, Order.Status from, Order.Status to) {
-        return apply(id, order -> order.status == to,
-                "status = ?1 where orderId = ?2 and status = ?3", to, id, from);
+        return apply(id, order -> order.status == to, ADVANCE, to, id, from);
     }
 
-    // A redelivery whose update was already applied passes `done` again, so its event is re-emitted.
+    // A redelivery whose update already applied passes `done` again, so its event is re-emitted.
     private Order apply(String id, Predicate<Order> done, String update, Object... params) {
-        Order order = present(id, QuarkusTransaction.requiringNew().call(() -> {
-            Order.update(update, params);
-            return Order.<Order>findById(id);
-        }));
+        Order order =
+                present(
+                        id,
+                        QuarkusTransaction.requiringNew()
+                                .call(() -> {
+                                    Order.update(update, params);
+                                    return Order.<Order>findById(id);
+                                }));
         if (!done.test(order)) {
             throw new Dropped("order " + id + " is " + order.status);
         }
