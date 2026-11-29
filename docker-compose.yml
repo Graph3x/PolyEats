@@ -342,6 +342,27 @@ services:
     networks:
       - polyeats
 
+  order:
+    build: ./services/order
+    depends_on:
+      postgres:
+        condition: service_healthy
+      cart:
+        condition: service_healthy
+      order-state:
+        condition: service_healthy
+    environment:
+      <<: [*otel, *jwks]
+      OTEL_SERVICE_NAME: order
+      POSTGRES_URL: jdbc:postgresql://postgres:5432/order
+      POSTGRES_USER: order
+      POSTGRES_PASSWORD: order
+      CART_URL: http://cart:8080
+      ORDER_STATE_HOST: order-state
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
   external:
     build: ./infra/external
     healthcheck: *healthcheck

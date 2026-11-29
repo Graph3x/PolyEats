@@ -22,6 +22,7 @@ var routes = map[string]string{
 	"review":          "http://review:8080",
 	"menu":            "http://menu:8080",
 	"cart":            "http://cart:8080",
+	"order":           "http://order:8080",
 }
 
 var publicRoutes = map[string][]string{
