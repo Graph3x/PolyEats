@@ -347,10 +347,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      cart:
-        condition: service_healthy
-      order-state:
-        condition: service_healthy
     environment:
       <<: [*otel, *jwks]
       OTEL_SERVICE_NAME: order
