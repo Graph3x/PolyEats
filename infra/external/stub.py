@@ -7,7 +7,7 @@ from typing import Any
 Reply = tuple[int, dict[str, Any] | None]
 
 refundable: dict[str, int] = {}
-replies: dict[str, Reply] = {}
+replies: dict[tuple[str, str | None], Reply] = {}
 
 
 def positive(value: Any) -> int:
@@ -17,26 +17,31 @@ def positive(value: Any) -> int:
 
 
 def charge(body: dict[str, Any], key: str | None) -> Reply:
-    if key in replies:
-        return replies[key]
+    if ("charge", key) in replies:
+        return replies["charge", key]
     amount = positive(body["amount"])
     declined = amount % 10 == 1
     charge_id = uuid.uuid4().hex
     refundable[charge_id] = 0 if declined else amount
     reply = 201, {"id": charge_id, "status": "declined" if declined else "authorized"}
     if key:
-        replies[key] = reply
+        replies["charge", key] = reply
     return reply
 
 
 def refund(body: dict[str, Any], key: str | None) -> Reply:
+    if ("refund", key) in replies:
+        return replies["refund", key]
     charge_id, amount = body["chargeId"], positive(body["amount"])
     if charge_id not in refundable:
         return 404, None
     if amount > refundable[charge_id]:
         return 422, None
     refundable[charge_id] -= amount
-    return 201, {"id": uuid.uuid4().hex, "status": "refunded"}
+    reply = 201, {"id": uuid.uuid4().hex, "status": "refunded"}
+    if key:
+        replies["refund", key] = reply
+    return reply
 
 
 def message(body: dict[str, Any], key: str | None) -> Reply:
