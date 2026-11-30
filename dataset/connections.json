@@ -2370,7 +2370,7 @@
       "observed": false
     },
     {
-      "id": "",
+      "id": "payment.db:payment.759012",
       "caller": "payment",
       "caller_endpoint": "on:payment.cmd.authorize",
       "callee": "db:payment",
@@ -2386,7 +2386,7 @@
       "observed": false
     },
     {
-      "id": "",
+      "id": "payment.db:payment.c43649",
       "caller": "payment",
       "caller_endpoint": "on:payment.cmd.refund",
       "callee": "db:payment",
@@ -2402,11 +2402,11 @@
       "observed": false
     },
     {
-      "id": "",
+      "id": "payment.payment-external-stub.8d045e",
       "caller": "payment",
-      "caller_endpoint": "on:payment.cmd.authorize",
+      "caller_endpoint": "on:payment.cmd.refund",
       "callee": "payment-external-stub",
-      "callee_endpoint": "POST /charges",
+      "callee_endpoint": "POST /refunds",
       "type": "rest",
       "pattern": [
         "client-wrapper",
@@ -2422,11 +2422,11 @@
       "observed": false
     },
     {
-      "id": "",
+      "id": "payment.payment-external-stub.c4bc6b",
       "caller": "payment",
-      "caller_endpoint": "on:payment.cmd.refund",
+      "caller_endpoint": "on:payment.cmd.authorize",
       "callee": "payment-external-stub",
-      "callee_endpoint": "POST /refunds",
+      "callee_endpoint": "POST /charges",
       "type": "rest",
       "pattern": [
         "client-wrapper",
