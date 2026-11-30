@@ -9,6 +9,7 @@ import pika
 import psycopg
 import requests
 from flask import Flask, Response
+from opentelemetry import trace
 from psycopg.rows import dict_row
 
 TIMEOUT = (2, 5)
@@ -19,6 +20,7 @@ QUEUE = "payment"
 BINDINGS = ("payment.cmd.authorize", "payment.cmd.refund")
 QUEUE_ARGUMENTS = {"x-queue-type": "quorum", "x-delivery-limit": 5}
 PREFETCH = 10
+ROUTING_KEY = "messaging.rabbitmq.destination.routing_key"
 PUBLISHED = pika.BasicProperties(
     content_type="application/json", delivery_mode=pika.DeliveryMode.Persistent
 )
@@ -117,6 +119,8 @@ def parse(body: bytes) -> dict[str, Any]:
 
 
 def deliver(channel, method, properties, body: bytes) -> None:
+    # The instrumentation records only the exchange; observe.py needs the key.
+    trace.get_current_span().set_attribute(ROUTING_KEY, method.routing_key)
     try:
         handler = HANDLERS.get(method.routing_key)
         if handler is None:

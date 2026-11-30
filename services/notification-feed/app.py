@@ -14,6 +14,7 @@ import uvicorn
 from aio_pika.abc import AbstractIncomingMessage
 from auth import Caller, verify
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
+from opentelemetry import trace
 
 TTL = 7 * 24 * 60 * 60
 TIMEOUT = (2, 5)
@@ -24,6 +25,7 @@ QUEUE = "notification-feed"
 BINDINGS = ("order.*", "courier.assigned")
 QUEUE_ARGUMENTS = {"x-queue-type": "quorum", "x-delivery-limit": 5}
 PREFETCH = 10
+ROUTING_KEY = "messaging.rabbitmq.destination.routing_key"
 
 store = redis.Redis.from_url(os.environ["VALKEY_URL"], decode_responses=True)
 log = logging.getLogger("notification-feed")
@@ -130,6 +132,8 @@ async def changed(key: str, event: dict[str, Any]) -> None:
 
 async def deliver(message: AbstractIncomingMessage) -> None:
     key = message.routing_key or ""
+    # The instrumentation records only the exchange; observe.py needs the key.
+    trace.get_current_span().set_attribute(ROUTING_KEY, key)
     try:
         event = parse(message.body)
         if key == "courier.assigned":
