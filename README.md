@@ -99,6 +99,11 @@ Some code, such as the JWT verifier, is deliberately copied into each service in
 ### Synchronous cascading deletes
 The cascading deletes are currently implemented synchronously, meaning failed downstream calls might leave data in an inconsistent state that requires a retry.
 
+### Missing authorization checks
+Services verify who the caller is, but not always what the caller may do:
+- There are no roles. Any account can create a restaurant or courier profile and act as one.
+- Any account can report order updates (accepted, ready, picked up, ...) for any order through `order-event-ingress`. The order saga still rejects updates that don't fit the order's current state.
+
 ## License
 
 Apache-2.0, see [LICENSE](LICENSE).
