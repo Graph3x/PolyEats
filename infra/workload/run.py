@@ -267,7 +267,10 @@ def cart():
 
 def checkout(token, dish, quantity):
     item = call(
-        "POST", f"{GATEWAY}/menu/items", dish | {"restaurantId": customer_id}, token=token
+        "POST",
+        f"{GATEWAY}/menu/items",
+        dish | {"restaurantId": customer_id},
+        token=token,
     )
     if not item:
         return None
