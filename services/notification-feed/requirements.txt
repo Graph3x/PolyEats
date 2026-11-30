@@ -1,0 +1,13 @@
+aio-pika==9.6.2
+fastapi==0.141.1
+opentelemetry-distro==0.65b0
+opentelemetry-exporter-otlp==1.44.0
+opentelemetry-instrumentation-aio-pika==0.65b0
+opentelemetry-instrumentation-fastapi==0.65b0
+opentelemetry-instrumentation-redis==0.65b0
+opentelemetry-instrumentation-requests==0.65b0
+opentelemetry-instrumentation-urllib==0.65b0
+pyjwt[crypto]==2.15.1
+redis==8.2.0
+requests==2.34.2
+uvicorn==0.52.4
