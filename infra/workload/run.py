@@ -357,6 +357,7 @@ def account():
     tokens = login()
     if not tokens:
         return
+    call("GET", me, token=tokens["access_token"])
 
     CUSTOMER["password"] = "changed"
     call(
