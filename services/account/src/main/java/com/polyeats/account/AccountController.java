@@ -37,6 +37,8 @@ class AccountController {
 
     record State(String role, long epoch) {}
 
+    record Contact(String accountId, String email) {}
+
     record Stored(String accountId, String passwordHash, String role, long epoch) {}
 
     private final JdbcTemplate jdbc;
@@ -59,6 +61,15 @@ class AccountController {
                 new DataClassRowMapper<>(Identity.class),
                 credentials.email(),
                 passwords.encode(credentials.password()));
+    }
+
+    @GetMapping("/accounts/{id}")
+    Contact contact(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
+        requireOwner(jwt, id);
+        return jdbc.queryForObject(
+                "SELECT account_id, email FROM accounts WHERE account_id = ?",
+                new DataClassRowMapper<>(Contact.class),
+                id);
     }
 
     @PutMapping("/accounts/{id}/password")

@@ -478,6 +478,22 @@
       "observed": false
     },
     {
+      "id": "",
+      "caller": "account",
+      "caller_endpoint": "GET /accounts/{id}",
+      "callee": "db:account",
+      "callee_endpoint": "accounts",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "account.restaurant.35faa0",
       "caller": "account",
       "caller_endpoint": "DELETE /accounts/{id}",
@@ -967,6 +983,25 @@
       "callee_endpoint": "couriers",
       "type": "query",
       "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "",
+      "caller": "gateway",
+      "caller_endpoint": "GET /account/accounts/{id}",
+      "callee": "account",
+      "callee_endpoint": "GET /accounts/{id}",
+      "type": "rest",
+      "pattern": [
+        "closure-captured",
+        "lookup-table"
+      ],
       "routing_key": null,
       "headers": null,
       "selector": null,
