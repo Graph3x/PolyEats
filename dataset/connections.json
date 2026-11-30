@@ -161,6 +161,17 @@
       "delivery": null
     },
     {
+      "id": "db:payment",
+      "kind": "datastore",
+      "language": null,
+      "stack": "postgres",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
       "id": "db:promotion",
       "kind": "datastore",
       "language": null,
@@ -264,6 +275,28 @@
       "kind": "service",
       "language": "python",
       "stack": "fastapi",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "payment",
+      "kind": "service",
+      "language": "python",
+      "stack": "flask",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "payment-external-stub",
+      "kind": "external",
+      "language": null,
+      "stack": null,
       "broker": null,
       "native_kind": null,
       "native_name": null,
@@ -2327,6 +2360,78 @@
       "pattern": [
         "client-wrapper",
         "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "",
+      "caller": "payment",
+      "caller_endpoint": "on:payment.cmd.authorize",
+      "callee": "db:payment",
+      "callee_endpoint": "charges",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "",
+      "caller": "payment",
+      "caller_endpoint": "on:payment.cmd.refund",
+      "callee": "db:payment",
+      "callee_endpoint": "charges",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "",
+      "caller": "payment",
+      "caller_endpoint": "on:payment.cmd.authorize",
+      "callee": "payment-external-stub",
+      "callee_endpoint": "POST /charges",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "env-var-config",
+        "string-concatenation"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "",
+      "caller": "payment",
+      "caller_endpoint": "on:payment.cmd.refund",
+      "callee": "payment-external-stub",
+      "callee_endpoint": "POST /refunds",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "env-var-config",
+        "string-concatenation"
       ],
       "routing_key": null,
       "headers": null,
