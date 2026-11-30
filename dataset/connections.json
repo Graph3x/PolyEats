@@ -430,6 +430,22 @@
       "observed": false
     },
     {
+      "id": "account.db:account.85ebca",
+      "caller": "account",
+      "caller_endpoint": "GET /accounts/{id}",
+      "callee": "db:account",
+      "callee_endpoint": "accounts",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "account.db:account.9a3f21",
       "caller": "account",
       "caller_endpoint": "POST /accounts",
@@ -465,22 +481,6 @@
       "id": "account.db:account.ff397d",
       "caller": "account",
       "caller_endpoint": "GET /accounts/{id}/state",
-      "callee": "db:account",
-      "callee_endpoint": "accounts",
-      "type": "query",
-      "pattern": null,
-      "routing_key": null,
-      "headers": null,
-      "selector": null,
-      "role": null,
-      "derived_from": null,
-      "static": true,
-      "observed": false
-    },
-    {
-      "id": "",
-      "caller": "account",
-      "caller_endpoint": "GET /accounts/{id}",
       "callee": "db:account",
       "callee_endpoint": "accounts",
       "type": "query",
@@ -992,25 +992,6 @@
       "observed": false
     },
     {
-      "id": "",
-      "caller": "gateway",
-      "caller_endpoint": "GET /account/accounts/{id}",
-      "callee": "account",
-      "callee_endpoint": "GET /accounts/{id}",
-      "type": "rest",
-      "pattern": [
-        "closure-captured",
-        "lookup-table"
-      ],
-      "routing_key": null,
-      "headers": null,
-      "selector": null,
-      "role": null,
-      "derived_from": null,
-      "static": true,
-      "observed": false
-    },
-    {
       "id": "gateway.account.384f07",
       "caller": "gateway",
       "caller_endpoint": "DELETE /account/accounts/{id}",
@@ -1054,6 +1035,25 @@
       "caller_endpoint": "PUT /account/accounts/{id}/password",
       "callee": "account",
       "callee_endpoint": "PUT /accounts/{id}/password",
+      "type": "rest",
+      "pattern": [
+        "closure-captured",
+        "lookup-table"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "gateway.account.4fe2b3",
+      "caller": "gateway",
+      "caller_endpoint": "GET /account/accounts/{id}",
+      "callee": "account",
+      "callee_endpoint": "GET /accounts/{id}",
       "type": "rest",
       "pattern": [
         "closure-captured",
