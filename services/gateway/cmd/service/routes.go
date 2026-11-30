@@ -13,16 +13,17 @@ import (
 )
 
 var routes = map[string]string{
-	"order-tracking":  "http://order-tracking:8080",
-	"user":            "http://user:8080",
-	"address":         "http://address:8080",
-	"restaurant":      "http://restaurant:8080",
-	"account":         "http://account:8080",
-	"courier-profile": "http://courier-profile:8080",
-	"review":          "http://review:8080",
-	"menu":            "http://menu:8080",
-	"cart":            "http://cart:8080",
-	"order":           "http://order:8080",
+	"order-tracking":    "http://order-tracking:8080",
+	"user":              "http://user:8080",
+	"address":           "http://address:8080",
+	"restaurant":        "http://restaurant:8080",
+	"account":           "http://account:8080",
+	"courier-profile":   "http://courier-profile:8080",
+	"review":            "http://review:8080",
+	"menu":              "http://menu:8080",
+	"cart":              "http://cart:8080",
+	"order":             "http://order:8080",
+	"notification-feed": "http://notification-feed:8080",
 }
 
 var publicRoutes = map[string][]string{

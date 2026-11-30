@@ -378,6 +378,34 @@ services:
     networks:
       - polyeats
 
+  notification-feed-valkey:
+    image: valkey/valkey:9.1
+    command: ["valkey-server", "--requirepass", "notification-feed"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "--no-auth-warning", "-a", "notification-feed", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - polyeats
+
+  notification-feed:
+    build: ./services/notification-feed
+    depends_on:
+      notification-feed-valkey:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: [*otel, *jwks, *amqp]
+      OTEL_SERVICE_NAME: notification-feed
+      VALKEY_URL: redis://:notification-feed@notification-feed-valkey:6379
+      ACCOUNT_URL: http://account:8080
+      NOTIFY_URL: http://push.notify.example:8080
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
   external:
     build: ./infra/external
     healthcheck: *healthcheck
