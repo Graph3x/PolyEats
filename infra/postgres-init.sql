@@ -34,6 +34,10 @@ CREATE ROLE "order" LOGIN PASSWORD 'order';
 CREATE DATABASE "order" OWNER "order";
 REVOKE CONNECT ON DATABASE "order" FROM PUBLIC;
 
+CREATE ROLE payment LOGIN PASSWORD 'payment';
+CREATE DATABASE payment OWNER payment;
+REVOKE CONNECT ON DATABASE payment FROM PUBLIC;
+
 \c address
 SET ROLE address;
 \i /schemas/address.sql
@@ -69,3 +73,7 @@ SET ROLE "order-state";
 \c order
 SET ROLE "order";
 \i /schemas/order.sql
+
+\c payment
+SET ROLE payment;
+\i /schemas/payment.sql

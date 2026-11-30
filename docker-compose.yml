@@ -71,6 +71,7 @@ services:
       - ./services/promotion/db/schema.sql:/schemas/promotion.sql:ro
       - ./services/order-state/db/schema.sql:/schemas/order-state.sql:ro
       - ./services/order/db/schema.sql:/schemas/order.sql:ro
+      - ./services/payment/db/schema.sql:/schemas/payment.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U polyeats"]
       interval: 5s
@@ -355,6 +356,24 @@ services:
       POSTGRES_PASSWORD: order
       CART_URL: http://cart:8080
       ORDER_STATE_HOST: order-state
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
+  payment:
+    build: ./services/payment
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: [*otel, *amqp]
+      OTEL_SERVICE_NAME: payment
+      POSTGRES_URL: postgresql://postgres:5432/payment
+      POSTGRES_USER: payment
+      POSTGRES_PASSWORD: payment
+      PSP_URL: http://api.payments.example:8080
     healthcheck: *healthcheck
     networks:
       - polyeats
