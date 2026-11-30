@@ -43,9 +43,7 @@ async def lifespan(app: FastAPI):
     events = await channel.declare_exchange(
         EVENTS, aio_pika.ExchangeType.TOPIC, durable=True
     )
-    queue = await channel.declare_queue(
-        QUEUE, durable=True, arguments=QUEUE_ARGUMENTS
-    )
+    queue = await channel.declare_queue(QUEUE, durable=True, arguments=QUEUE_ARGUMENTS)
     for key in BINDINGS:
         await queue.bind(events, key)
     await queue.consume(deliver)
@@ -177,9 +175,7 @@ async def get_feed(account_id: str, caller: Annotated[Caller, Depends(verify)]):
 
 
 @app.put("/feeds/{account_id}/email")
-async def subscribe_email(
-    account_id: str, caller: Annotated[Caller, Depends(verify)]
-):
+async def subscribe_email(account_id: str, caller: Annotated[Caller, Depends(verify)]):
     require_owner(caller, account_id)
     response = await asyncio.to_thread(
         requests.get,
