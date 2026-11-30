@@ -31,7 +31,7 @@ Specification for the published dataset: file layout, node/edge schema, enums, a
 
 ## Interpretation
 
-**Async span topology: links.** Consumers link to the producer's publish span rather than inheriting its trace; async edges are recovered from span attributes, not from link traversal.
+**Async span topology: parent-child.** A consumer's span is a child of the producer's publish span, in the same trace. Async edges are recovered from span attributes; the parent-child pair only supplies a routing key that one side's instrumentation does not record.
 
 **Instance normalization.** Replica identity is stripped from traces, a node is a service, never one instance of it.
 
