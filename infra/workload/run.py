@@ -1,5 +1,6 @@
 import json
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -45,7 +46,7 @@ def call(method, url, body=None, expect=200, token=None):
     if status != expect:
         failures.append(f"{method} {url}")
 
-    return json.loads(payload) if payload.startswith(b"{") else None
+    return json.loads(payload) if payload.startswith((b"{", b"[")) else None
 
 
 def login():
@@ -264,6 +265,65 @@ def cart():
     call("DELETE", f"{restaurants}/{customer_id}", token=token)
 
 
+def checkout(token, dish, quantity):
+    item = call(
+        "POST", f"{GATEWAY}/menu/items", dish | {"restaurantId": customer_id}, token=token
+    )
+    if not item:
+        return None
+    line = f"{GATEWAY}/cart/carts/{customer_id}/items/{item['id']}"
+    call("PUT", line, {"quantity": quantity}, token=token)
+    created = call("POST", f"{GATEWAY}/order/orders", expect=201, token=token)
+    return created[0]["orderId"] if created else None
+
+
+def await_entry(feed, key, order_id, token):
+    for _ in range(20):
+        for entry in call("GET", feed, token=token) or []:
+            if entry["key"] == key and entry["order_id"] == order_id:
+                return entry
+        time.sleep(0.5)
+    failures.append(f"{key} for {order_id} never reached the feed")
+    return None
+
+
+def order():
+    tokens = login()
+    if not tokens:
+        return
+    token = tokens["access_token"]
+
+    users = f"{GATEWAY}/user/users"
+    restaurants = f"{GATEWAY}/restaurant/restaurants"
+    addresses = f"{GATEWAY}/address/addresses"
+    feeds = f"{GATEWAY}/notification-feed/feeds"
+    feed = f"{feeds}/{customer_id}"
+
+    call("POST", users, {"name": "Customer", "email": CUSTOMER["email"]}, token=token)
+    call("POST", addresses, SEED_ADDRESS | {"ownerId": customer_id}, token=token)
+    call("POST", restaurants, {"name": "Bistro", "cuisine": "czech"}, token=token)
+    located = SEED_ADDRESS | {"ownerType": "restaurant", "ownerId": customer_id}
+    call("POST", addresses, located, token=token)
+    call("PUT", f"{feed}/email", expect=204, token=token)
+    call("GET", f"{feeds}/acc-other", expect=403, token=token)
+
+    # 2 x 18900 with NEIGHBOUR20 totals 30240, which the PSP stub authorizes.
+    placed = checkout(token, {"name": "Svickova", "price": 18900}, 2)
+    if placed:
+        call("GET", f"{GATEWAY}/order/orders/{placed}", token=token)
+        await_entry(feed, "order.placed", placed, token)
+
+    # 1001 with NEIGHBOUR20 totals 801; the PSP stub declines totals ending in 1.
+    declined = checkout(token, {"name": "Kulajda", "price": 1001}, 1)
+    if declined:
+        cancelled = await_entry(feed, "order.cancelled", declined, token)
+        if cancelled and cancelled.get("reason") != "declined":
+            failures.append(f"{declined} cancelled as {cancelled.get('reason')}")
+
+    call("DELETE", f"{users}/{customer_id}", token=token)
+    call("DELETE", f"{restaurants}/{customer_id}", token=token)
+
+
 def gateway():
     call("GET", f"{GATEWAY}/health")
 
@@ -326,6 +386,7 @@ SERVICES = [
     courier_profile,
     review,
     cart,
+    order,
     gateway,
     account,
 ]
