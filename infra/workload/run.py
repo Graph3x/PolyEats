@@ -4,6 +4,7 @@ import time
 import urllib.error
 import urllib.request
 import uuid
+from datetime import datetime, timezone
 
 GATEWAY = "http://localhost:8004"
 
@@ -290,6 +291,31 @@ def await_entry(feed, key, order_id, token):
     return None
 
 
+def await_cancelled(feed, order_id, reason, token):
+    cancelled = await_entry(feed, "order.cancelled", order_id, token)
+    if cancelled and cancelled.get("reason") != reason:
+        failures.append(f"{order_id} cancelled as {cancelled.get('reason')}")
+
+
+def report(order_id, fact, token, expect=202):
+    events = f"{GATEWAY}/order-event-ingress/orders/{order_id}/events"
+    call("POST", events, fact, expect=expect, token=token)
+
+
+def fulfil(order_id, feed, token):
+    pickup_at = datetime.now(timezone.utc).isoformat()
+    steps = [
+        ({"type": "accepted", "pickupAt": pickup_at}, "order.accepted"),
+        ({"type": "ready"}, "order.ready"),
+        ({"type": "picked_up"}, "order.picked_up"),
+        ({"type": "delivered"}, "order.delivered"),
+    ]
+    for fact, key in steps:
+        report(order_id, fact, token)
+        if not await_entry(feed, key, order_id, token):
+            return
+
+
 def order():
     tokens = login()
     if not tokens:
@@ -314,14 +340,20 @@ def order():
     placed = checkout(token, {"name": "Svickova", "price": 18900}, 2)
     if placed:
         call("GET", f"{GATEWAY}/order/orders/{placed}", token=token)
-        await_entry(feed, "order.placed", placed, token)
+        report(placed, {"type": "cooked"}, token, expect=400)
+        report(placed, {"type": "accepted"}, token, expect=400)
+        if await_entry(feed, "order.placed", placed, token):
+            fulfil(placed, feed, token)
 
     # 1001 with NEIGHBOUR20 totals 801; the PSP stub declines totals ending in 1.
     declined = checkout(token, {"name": "Kulajda", "price": 1001}, 1)
     if declined:
-        cancelled = await_entry(feed, "order.cancelled", declined, token)
-        if cancelled and cancelled.get("reason") != "declined":
-            failures.append(f"{declined} cancelled as {cancelled.get('reason')}")
+        await_cancelled(feed, declined, "declined", token)
+
+    rejected = checkout(token, {"name": "Gulas", "price": 15900}, 1)
+    if rejected and await_entry(feed, "order.placed", rejected, token):
+        report(rejected, {"type": "rejected"}, token)
+        await_cancelled(feed, rejected, "rejected", token)
 
     call("DELETE", f"{users}/{customer_id}", token=token)
     call("DELETE", f"{restaurants}/{customer_id}", token=token)

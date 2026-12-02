@@ -406,6 +406,18 @@ services:
     networks:
       - polyeats
 
+  order-event-ingress:
+    build: ./services/order-event-ingress
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: [*otel, *jwks, *amqp]
+      OTEL_SERVICE_NAME: order-event-ingress
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
   external:
     build: ./infra/external
     healthcheck: *healthcheck
