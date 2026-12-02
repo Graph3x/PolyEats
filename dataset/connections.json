@@ -293,6 +293,17 @@
       "delivery": null
     },
     {
+      "id": "order-event-ingress",
+      "kind": "service",
+      "language": "go",
+      "stack": "net/http",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
       "id": "order-state",
       "kind": "service",
       "language": "java",
@@ -1596,6 +1607,25 @@
       "observed": false
     },
     {
+      "id": "gateway.order-event-ingress.49d9d2",
+      "caller": "gateway",
+      "caller_endpoint": "POST /order-event-ingress/orders/{order_id}/events",
+      "callee": "order-event-ingress",
+      "callee_endpoint": "POST /orders/{order_id}/events",
+      "type": "rest",
+      "pattern": [
+        "closure-captured",
+        "lookup-table"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "gateway.order-tracking.630990",
       "caller": "gateway",
       "caller_endpoint": "GET /order-tracking/tracking/{order_id}",
@@ -2434,6 +2464,24 @@
         "client-wrapper",
         "env-var-config",
         "string-concatenation"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order-event-ingress.auth.997ab8",
+      "caller": "order-event-ingress",
+      "caller_endpoint": null,
+      "callee": "auth",
+      "callee_endpoint": "GET /.well-known/jwks.json",
+      "type": "rest",
+      "pattern": [
+        "env-var-config"
       ],
       "routing_key": null,
       "headers": null,
