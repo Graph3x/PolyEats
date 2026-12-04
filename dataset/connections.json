@@ -1627,6 +1627,46 @@
       "observed": false
     },
     {
+      "id": "dispatch.notification-feed.de2d1a",
+      "caller": "dispatch",
+      "caller_endpoint": null,
+      "callee": "notification-feed",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:events.dest:rabbitmq:notification-feed.d380c5",
+        "dest:rabbitmq:notification-feed.notification-feed.2b4ec5",
+        "dispatch.dest:rabbitmq:events.38ee52"
+      ],
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dispatch.order-state.de2d1a",
+      "caller": "dispatch",
+      "caller_endpoint": null,
+      "callee": "order-state",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:events.dest:rabbitmq:order-state.2e6776",
+        "dest:rabbitmq:order-state.order-state.2b4ec5",
+        "dispatch.dest:rabbitmq:events.38ee52"
+      ],
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "gateway.account.384f07",
       "caller": "gateway",
       "caller_endpoint": "DELETE /account/accounts/{id}",
@@ -3163,6 +3203,34 @@
       "observed": false
     },
     {
+      "id": "order-event-ingress.order-state.de2d1a",
+      "caller": "order-event-ingress",
+      "caller_endpoint": null,
+      "callee": "order-state",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:events.dest:rabbitmq:order-state.13b761",
+        "dest:rabbitmq:order-state.order-state.02827e",
+        "dest:rabbitmq:order-state.order-state.0850cb",
+        "dest:rabbitmq:order-state.order-state.1f9a26",
+        "dest:rabbitmq:order-state.order-state.332ce9",
+        "dest:rabbitmq:order-state.order-state.d94c2e",
+        "order-event-ingress.dest:rabbitmq:events.15f754",
+        "order-event-ingress.dest:rabbitmq:events.2af088",
+        "order-event-ingress.dest:rabbitmq:events.2d2bc4",
+        "order-event-ingress.dest:rabbitmq:events.6b0b11",
+        "order-event-ingress.dest:rabbitmq:events.b75926"
+      ],
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "order-state.auth.997ab8",
       "caller": "order-state",
       "caller_endpoint": null,
@@ -3517,6 +3585,82 @@
       "observed": false
     },
     {
+      "id": "order-state.dispatch.de2d1a",
+      "caller": "order-state",
+      "caller_endpoint": null,
+      "callee": "dispatch",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:dispatch.dispatch.e71e03",
+        "dest:rabbitmq:events.dest:rabbitmq:dispatch.f53f70",
+        "order-state.dest:rabbitmq:events.d9ad06"
+      ],
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order-state.notification-feed.de2d1a",
+      "caller": "order-state",
+      "caller_endpoint": null,
+      "callee": "notification-feed",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:events.dest:rabbitmq:notification-feed.b11659",
+        "dest:rabbitmq:notification-feed.notification-feed.0561e3",
+        "dest:rabbitmq:notification-feed.notification-feed.268be7",
+        "dest:rabbitmq:notification-feed.notification-feed.796ae6",
+        "dest:rabbitmq:notification-feed.notification-feed.e2ec3d",
+        "dest:rabbitmq:notification-feed.notification-feed.e71e03",
+        "dest:rabbitmq:notification-feed.notification-feed.ef16b3",
+        "order-state.dest:rabbitmq:events.166a11",
+        "order-state.dest:rabbitmq:events.1c5ed9",
+        "order-state.dest:rabbitmq:events.2617ff",
+        "order-state.dest:rabbitmq:events.2e8dce",
+        "order-state.dest:rabbitmq:events.8e0da2",
+        "order-state.dest:rabbitmq:events.a1f1f4",
+        "order-state.dest:rabbitmq:events.d51870",
+        "order-state.dest:rabbitmq:events.d9ad06",
+        "order-state.dest:rabbitmq:events.dfcff4"
+      ],
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order-state.payment.de2d1a",
+      "caller": "order-state",
+      "caller_endpoint": null,
+      "callee": "payment",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:commands.dest:rabbitmq:payment.551d40",
+        "dest:rabbitmq:commands.dest:rabbitmq:payment.ae4905",
+        "dest:rabbitmq:payment.payment.629f48",
+        "dest:rabbitmq:payment.payment.d7c3ac",
+        "order-state.dest:rabbitmq:commands.0c362c",
+        "order-state.dest:rabbitmq:commands.79d991"
+      ],
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "order-tracking.auth.997ab8",
       "caller": "order-tracking",
       "caller_endpoint": null,
@@ -3768,6 +3912,30 @@
       "selector": null,
       "role": null,
       "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "payment.order-state.de2d1a",
+      "caller": "payment",
+      "caller_endpoint": null,
+      "callee": "order-state",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:events.dest:rabbitmq:order-state.314428",
+        "dest:rabbitmq:order-state.order-state.41bbb8",
+        "dest:rabbitmq:order-state.order-state.74c26e",
+        "dest:rabbitmq:order-state.order-state.8cb626",
+        "payment.dest:rabbitmq:events.3b91e0",
+        "payment.dest:rabbitmq:events.4ae30c",
+        "payment.dest:rabbitmq:events.98b85f"
+      ],
       "static": true,
       "observed": false
     },
