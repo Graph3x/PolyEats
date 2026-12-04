@@ -38,6 +38,10 @@ CREATE ROLE payment LOGIN PASSWORD 'payment';
 CREATE DATABASE payment OWNER payment;
 REVOKE CONNECT ON DATABASE payment FROM PUBLIC;
 
+CREATE ROLE dispatch LOGIN PASSWORD 'dispatch';
+CREATE DATABASE dispatch OWNER dispatch;
+REVOKE CONNECT ON DATABASE dispatch FROM PUBLIC;
+
 \c address
 SET ROLE address;
 \i /schemas/address.sql
@@ -77,3 +81,7 @@ SET ROLE "order";
 \c payment
 SET ROLE payment;
 \i /schemas/payment.sql
+
+\c dispatch
+SET ROLE dispatch;
+\i /schemas/dispatch.sql

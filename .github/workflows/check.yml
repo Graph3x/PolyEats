@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [auth, gateway, geocoding, order-event-ingress]
+        service: [auth, dispatch, gateway, geocoding, order-event-ingress]
     steps:
       - uses: actions/checkout@v7
 
