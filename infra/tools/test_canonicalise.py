@@ -190,12 +190,131 @@ def test_duplicate_edge_ids_are_rejected():
     assert "duplicate id" in " ".join(formatter.errors)
 
 
+@pytest.mark.parametrize(
+    "pattern, key, expected",
+    [
+        ("order.*", "order.placed", True),
+        ("order.*", "order.external.accepted", False),
+        ("order.*", "order", False),
+        ("order.#", "order", True),
+        ("order.#", "order.external.accepted", True),
+        ("#", "a.b", True),
+        ("*.b.#", "a.b.c.d", True),
+        ("a.#.d", "a.d", True),
+        ("a.#.d", "a.b.c", False),
+    ],
+)
+def test_topic_matches(pattern, key, expected):
+    assert Formatter.topic_matches(pattern, key) is expected
+
+
+def async_document():
+    nodes = [
+        node(id="a", kind="service", language="go"),
+        node(id="b", kind="service", language="go"),
+        node(id="dest:mq:x", kind="destination"),
+        node(id="dest:mq:q", kind="destination"),
+    ]
+    edges = [
+        edge(
+            caller="a",
+            caller_endpoint="A/Do",
+            callee="dest:mq:x",
+            type="async",
+            routing_key=key,
+        )
+        for key in ("k.one", "k.two")
+    ]
+    edges.append(
+        edge(
+            caller="dest:mq:x",
+            callee="dest:mq:q",
+            type="async",
+            selector={"type": "pattern", "syntax": "amqp-topic", "expression": "k.*"},
+            role="primary",
+        )
+    )
+    edges += [
+        edge(caller="dest:mq:q", callee="b", callee_endpoint=f"on:{key}", type="async")
+        for key in ("k.one", "k.two")
+    ]
+    return document(nodes, edges)
+
+
+def derived(data):
+    formatter = Formatter(data)
+    formatter.complete()
+    formatter.derive()
+    return formatter
+
+
+def derived_edges(formatter):
+    return [e for e in formatter.data["edges"] if e["type"] == "async-derived"]
+
+
+def test_derive_collapses_chains_into_one_edge_per_pair():
+    formatter = derived(async_document())
+    constituents = sorted(
+        e["id"] for e in formatter.data["edges"] if e["type"] == "async"
+    )
+
+    assert formatter.errors == []
+    [result] = derived_edges(formatter)
+    assert (result["caller"], result["callee"]) == ("a", "b")
+    assert result["caller_endpoint"] is None and result["callee_endpoint"] is None
+    assert result["derived_from"] == constituents
+    assert result["id"] == Formatter.edge_id(result)
+    assert (result["static"], result["observed"]) == (True, False)
+
+
+def test_derive_is_idempotent():
+    formatter = derived(async_document())
+    once = formatter.serialise()
+    formatter.derive()
+    assert formatter.serialise() == once
+
+
+def test_derived_edge_is_observed_when_one_chain_is_fully_observed():
+    data = async_document()
+    for e in data["edges"]:
+        e["observed"] = (
+            e.get("routing_key") != "k.two" and e["callee_endpoint"] != "on:k.two"
+        )
+    [result] = derived_edges(derived(data))
+    assert result["observed"] is True
+
+    data["edges"][2]["observed"] = False
+    [result] = derived_edges(derived(data))
+    assert result["observed"] is False
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda edges: edges[0].update(routing_key="other.key"),
+        lambda edges: edges[3].update(callee_endpoint="on:k.three"),
+        lambda edges: edges[2]["selector"].update(expression="z.*"),
+    ],
+)
+def test_edges_outside_any_chain_are_rejected(mutate):
+    data = async_document()
+    mutate(data["edges"])
+    assert "not part of any" in " ".join(derived(data).errors)
+
+
+def test_unsupported_selector_is_rejected():
+    data = async_document()
+    data["edges"][2]["selector"] = {"type": "hash", "expression": "order_id"}
+    assert "is not supported" in " ".join(derived(data).errors)
+
+
 def test_committed_baseline_is_valid_and_canonical():
     original = BASELINE.read_text()
     formatter = Formatter(json.loads(original))
 
     formatter.validate()
     formatter.complete()
+    formatter.derive()
     formatter.check_references()
 
     assert formatter.errors == []

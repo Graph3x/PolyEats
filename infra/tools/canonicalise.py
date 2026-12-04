@@ -155,6 +155,103 @@ class Formatter:
             print(error, file=sys.stderr)
         sys.exit(1)
 
+    @staticmethod
+    def topic_matches(pattern: str, key: str) -> bool:
+        def match(words, rest):
+            if not words:
+                return not rest
+            if words[0] == "#":
+                return any(match(words[1:], rest[i:]) for i in range(len(rest) + 1))
+            return (
+                bool(rest) and words[0] in ("*", rest[0]) and match(words[1:], rest[1:])
+            )
+
+        return match(pattern.split("."), key.split("."))
+
+    @staticmethod
+    def selects(selector: dict, key: str) -> bool:
+        if selector["type"] == "all":
+            return True
+        if selector["type"] == "exact":
+            return selector["expression"] == key
+        return Formatter.topic_matches(selector["expression"], key)
+
+    def chains(self) -> dict[tuple[str, str], list[tuple[dict, dict, dict]]]:
+        kinds = {node["id"]: node.get("kind") for node in self.data["nodes"]}
+        publishes, routes, delivers = [], [], []
+        for edge in self.data["edges"]:
+            if edge["type"] != "async":
+                continue
+            from_destination = kinds[edge["caller"]] == "destination"
+            to_destination = kinds[edge["callee"]] == "destination"
+            if from_destination and to_destination:
+                routes.append(edge)
+            elif from_destination:
+                delivers.append(edge)
+            else:
+                publishes.append(edge)
+
+        supported = []
+        for route in routes:
+            selector = route["selector"] or {}
+            kind = (selector.get("type"), selector.get("syntax"))
+            if kind in (("all", None), ("exact", None), ("pattern", "amqp-topic")):
+                supported.append(route)
+            else:
+                self.errors.append(
+                    f"edge {route['id']!r}: selector {route['selector']!r} is not supported"
+                )
+
+        found = {}
+        for publish in publishes:
+            for route in supported if publish["routing_key"] is not None else []:
+                if route["caller"] != publish["callee"] or not Formatter.selects(
+                    route["selector"], publish["routing_key"]
+                ):
+                    continue
+                for deliver in delivers:
+                    if (
+                        deliver["caller"] == route["callee"]
+                        and deliver["callee_endpoint"] == f"on:{publish['routing_key']}"
+                    ):
+                        found.setdefault(
+                            (publish["caller"], deliver["callee"]), []
+                        ).append((publish, route, deliver))
+
+        chained = {
+            id(edge) for chains in found.values() for chain in chains for edge in chain
+        }
+        for edge in publishes + routes + delivers:
+            if id(edge) not in chained:
+                self.errors.append(
+                    f"edge {edge['id']!r}: not part of any publish-route-deliver chain"
+                )
+        return found
+
+    def derive(self) -> None:
+        self.data["edges"] = [
+            edge for edge in self.data["edges"] if edge["type"] != "async-derived"
+        ]
+        for (caller, callee), chains in self.chains().items():
+            derived = dict.fromkeys(Constants.EDGE_KEYS)
+            derived |= {
+                "caller": caller,
+                "callee": callee,
+                "type": "async-derived",
+                "derived_from": sorted(
+                    {edge["id"] for chain in chains for edge in chain}
+                ),
+                "static": any(
+                    all(edge["static"] for edge in chain) for chain in chains
+                ),
+                "observed": any(
+                    all(edge["observed"] for edge in chain) for chain in chains
+                ),
+            }
+            if derived["static"] or derived["observed"]:
+                derived["id"] = Formatter.edge_id(derived)
+                self.data["edges"].append(derived)
+
     def check_references(self):
         ids = [edge["id"] for edge in self.data["edges"]]
         known = set(ids)
@@ -239,6 +336,7 @@ def main():
         formatter.validate()
         formatter.report()
         formatter.complete()
+        formatter.derive()
 
         formatter.check_references()
         formatter.report()
