@@ -117,6 +117,17 @@
       "delivery": null
     },
     {
+      "id": "db:dispatch",
+      "kind": "datastore",
+      "language": null,
+      "stack": "postgres",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
       "id": "db:geocoding",
       "kind": "datastore",
       "language": null,
@@ -220,6 +231,17 @@
       "kind": "datastore",
       "language": null,
       "stack": "postgres",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "dispatch",
+      "kind": "service",
+      "language": "go",
+      "stack": "grpc-go",
       "broker": null,
       "native_kind": null,
       "native_name": null,
@@ -1025,6 +1047,22 @@
       "caller_endpoint": "GET /couriers/{id}",
       "callee": "db:courier-profile",
       "callee_endpoint": "couriers",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dispatch.db:dispatch.aae0c5",
+      "caller": "dispatch",
+      "caller_endpoint": "on:order.accepted",
+      "callee": "db:dispatch",
+      "callee_endpoint": "assignments",
       "type": "query",
       "pattern": null,
       "routing_key": null,
