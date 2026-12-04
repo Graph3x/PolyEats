@@ -9,8 +9,9 @@ from urllib.parse import urlsplit
 import canonicalise
 from schema_constants import Constants
 
-SERVER, CLIENT = 2, 3
-SUPPORTED_TYPES = {"rest", "grpc", "query"}
+SERVER, CLIENT, PRODUCER, CONSUMER = 2, 3, 4, 5
+SUPPORTED_TYPES = {"rest", "grpc", "query", "async", "async-derived"}
+ROUTING_KEY = "messaging.rabbitmq.destination.routing_key"
 KEY_VALUE = {"redis", "valkey"}
 EXTERNAL = {
     "api.payments.example": "payment-external-stub",
@@ -53,6 +54,8 @@ def spans(path: str) -> Generator:
 
 def endpoint(server):
     attrs = server["attributes"]
+    if server["kind"] == CONSUMER:
+        return f"on:{attrs.get(ROUTING_KEY)}"
     if "rpc.method" in attrs:
         method = attrs["rpc.method"]
         full = method if "/" in method else f"{attrs.get('rpc.service')}/{method}"
@@ -65,10 +68,39 @@ def endpoint(server):
 
 
 def enclosing_server(span, by_key):
-    while span is not None and span["kind"] != SERVER:
+    while span is not None and span["kind"] not in (SERVER, CONSUMER):
         parent = by_key.get(span["parent"])
         span = parent if parent and parent["service"] == span["service"] else None
     return span
+
+
+def destination(span):
+    attrs = span["attributes"]
+    name = attrs.get("messaging.destination.name") or attrs.get("messaging.destination")
+    return f"dest:{attrs['messaging.system']}:{name}"
+
+
+def deliveries(collected, by_key):
+    delivered = set()
+    for consumer in collected:
+        producer = by_key.get(consumer["parent"])
+        if consumer["kind"] != CONSUMER or not producer or producer["kind"] != PRODUCER:
+            continue
+        # pika and aio-pika record no routing key; the other end of the pair does.
+        key = consumer["attributes"].get(ROUTING_KEY) or producer["attributes"].get(
+            ROUTING_KEY
+        )
+        if key is None:
+            continue
+        consumer["attributes"][ROUTING_KEY] = key
+        span = producer
+        while (
+            span and span["kind"] == PRODUCER and span["service"] == producer["service"]
+        ):
+            span["attributes"].setdefault(ROUTING_KEY, key)
+            span = by_key.get(span["parent"])
+        delivered.add((destination(producer), key, consumer["service"]))
+    return delivered
 
 
 def forwarded_endpoints(collected, by_key, servers):
@@ -97,16 +129,17 @@ def forwarded_endpoints(collected, by_key, servers):
     return renamed
 
 
-def table(attrs):
+def tables(attrs):
     name = (
         attrs.get("db.collection.name")
         or attrs.get("db.mongodb.collection")
         or attrs.get("db.sql.table")
     )
     if name:
-        return name
-    match = TABLE.search(attrs.get("db.query.text") or attrs.get("db.statement") or "")
-    return match and match.group(1)
+        return [name]
+    statement = attrs.get("db.query.text") or attrs.get("db.statement") or ""
+    # ON CONFLICT ... DO UPDATE SET names no table.
+    return sorted({name for name in TABLE.findall(statement) if name.upper() != "SET"})
 
 
 def external(attrs):
@@ -121,57 +154,100 @@ def callee(client_span: dict, servers: dict):
     # Every service owns its datastore, and sqlite spans carry no database name.
     datastore = f"db:{client_span['service']}"
     if system in KEY_VALUE:
-        return "query", datastore, None
+        return [("query", datastore, None)]
     if system:
-        name = table(attrs)
-        return name and ("query", datastore, name)
+        return [("query", datastore, name) for name in tables(attrs)]
 
     server = servers.get(client_span["key"])
     if server is None:
-        return external(attrs)
+        target = external(attrs)
+        return [target] if target else []
     edge_type = "grpc" if "rpc.method" in attrs else "rest"
-    return edge_type, server["service"], endpoint(server)
+    return [(edge_type, server["service"], endpoint(server))]
+
+
+def targets(span, servers):
+    if span["kind"] == PRODUCER:
+        key = span["attributes"].get(ROUTING_KEY)
+        return [("async", destination(span), None, key)] if key else []
+    if span["kind"] == CLIENT:
+        return [(*target, None) for target in callee(span, servers)]
+    return []
 
 
 def observed_edges(path: str, kinds: dict):
     collected = list(spans(path))
     by_key = {span["key"]: span for span in collected}
     servers = {span["parent"]: span for span in collected if span["kind"] == SERVER}
+    delivered = deliveries(collected, by_key)
     forwarded = forwarded_endpoints(collected, by_key, servers)
 
     edges = {}
     undeclared = set()
 
-    for client_span in collected:
-        if client_span["kind"] != CLIENT:
+    for span in collected:
+        found = targets(span, servers)
+        server = found and enclosing_server(span, by_key)
+        if not server:
             continue
 
-        target = callee(client_span, servers)
-        server = enclosing_server(client_span, by_key)
-        if target is None or server is None:
-            continue
+        for edge_type, callee_node, callee_endpoint, routing_key in found:
+            undeclared |= {span["service"], callee_node} - kinds.keys()
 
-        edge_type, callee_node, callee_endpoint = target
-        undeclared |= {client_span["service"], callee_node} - kinds.keys()
-
-        edge = dict.fromkeys(Constants.EDGE_KEYS)
-        edge |= {
-            "caller": client_span["service"],
-            "caller_endpoint": None
-            if (callee_node, callee_endpoint) in Constants.SERVICE_WIDE
-            else forwarded.get(server["key"]) or endpoint(server),
-            "callee": callee_node,
-            "callee_endpoint": callee_endpoint,
-            "type": edge_type,
-            "static": False,
-            "observed": True,
-        }
-        edge["id"] = canonicalise.Formatter.edge_id(edge)
-        edges[edge["id"]] = edge
+            edge = dict.fromkeys(Constants.EDGE_KEYS)
+            edge |= {
+                "caller": span["service"],
+                "caller_endpoint": None
+                if (callee_node, callee_endpoint) in Constants.SERVICE_WIDE
+                else forwarded.get(server["key"]) or endpoint(server),
+                "callee": callee_node,
+                "callee_endpoint": callee_endpoint,
+                "type": edge_type,
+                "routing_key": routing_key,
+                "static": False,
+                "observed": True,
+            }
+            edge["id"] = canonicalise.Formatter.edge_id(edge)
+            edges[edge["id"]] = edge
 
     if undeclared:
         sys.exit(f"undeclared nodes observed: {sorted(undeclared)}")
-    return edges
+    return edges, delivered
+
+
+def inferred_edges(delivered, edges, kinds):
+    asynchronous = [edge for edge in edges if edge["type"] == "async"]
+    routes = [
+        edge
+        for edge in asynchronous
+        if kinds.get(edge["caller"]) == kinds.get(edge["callee"]) == "destination"
+    ]
+    delivers = [
+        edge
+        for edge in asynchronous
+        if kinds.get(edge["caller"]) == "destination"
+        and kinds.get(edge["callee"]) != "destination"
+    ]
+
+    inferred, unexplained = set(), []
+    for exchange, key, consumer in sorted(delivered):
+        hits = {
+            (route["id"], deliver["id"])
+            for route in routes
+            if route["caller"] == exchange
+            and canonicalise.Formatter.selects(route["selector"], key)
+            for deliver in delivers
+            if deliver["caller"] == route["callee"]
+            and deliver["callee"] == consumer
+            and deliver["callee_endpoint"] == f"on:{key}"
+        }
+        if not hits:
+            unexplained.append(f"{exchange} {key} -> {consumer}")
+        inferred |= {edge_id for hit in hits for edge_id in hit}
+
+    if unexplained:
+        sys.exit(f"deliveries the static topology does not explain: {unexplained}")
+    return inferred
 
 
 def main():
@@ -190,11 +266,12 @@ def main():
         sys.exit(f"observed scan does not support edge types {sorted(unsupported)}")
 
     kinds = {node["id"]: node["kind"] for node in data["nodes"]}
-    observed = observed_edges(arguments.traces, kinds)
+    observed, delivered = observed_edges(arguments.traces, kinds)
+    inferred = inferred_edges(delivered, data["edges"], kinds)
 
     declared = {edge["id"] for edge in data["edges"]}
     for edge in data["edges"]:
-        edge["observed"] = edge["id"] in observed
+        edge["observed"] = edge["id"] in observed or edge["id"] in inferred
     data["edges"] = [
         edge for edge in data["edges"] if edge["static"] or edge["observed"]
     ]
@@ -204,6 +281,9 @@ def main():
 
     formatter = canonicalise.Formatter(data)
     formatter.validate()
+    formatter.report()
+    formatter.derive()
+    formatter.check_references()
     formatter.report()
     with open(arguments.connections, "w") as destination:
         destination.write(formatter.serialise())
@@ -216,7 +296,7 @@ def main():
         elif not edge["static"]:
             print(f"runtime only: {edge['id']}")
             mismatched = True
-    print(f"{len(observed)} edges observed")
+    print(f"{sum(edge['observed'] for edge in data['edges'])} edges observed")
     if mismatched:
         sys.exit("static and observed edges differ")
 
