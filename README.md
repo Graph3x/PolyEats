@@ -54,16 +54,15 @@ A submission is a JSON file listing the nodes and caller → callee edges your t
 Services are named after their folder in `services/`, datastores as `db:<name>` named after the service that owns them (`db:geocoding`). Every caller and callee must appear in `nodes`.
 
 ```
-python grading/grader/grader.py results.json [--dbs]
+python grading/grader/grader.py results.json [--dbs] [--async]
 ```
 
-Datastores are ignored unless `--dbs` is passed. The grader prints the number of `correct`, `missing` and `additional` caller → callee pairs. For a reference point, [grading/baselines/baseline.py](grading/baselines/baseline.py) produces a submission with a naive grep: `python grading/baselines/baseline.py services --output results.json`.
+Datastores are ignored unless `--dbs` is passed. Message-based dependencies are scored as direct service → service pairs (the `async-derived` edges) and only with `--async`; without it, a submitted pair that exists only through messaging is neither credited nor penalised. Destinations and brokers are never scored. The grader prints the number of `correct`, `missing` and `additional` caller → callee pairs. For a reference point, [grading/baselines/baseline.py](grading/baselines/baseline.py) produces a submission with a naive grep: `python grading/baselines/baseline.py services --output results.json`.
 
 ## Roadmap
 
 ### Near term
 - The complete synchronous core: the customer, restaurant and courier domains.
-- A first end-to-end asynchronous edge: RabbitMQ publish and consume, with trace context carried in the message.
 - Authentication between all services.
 
 ### Toward 1.0

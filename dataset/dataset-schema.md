@@ -31,11 +31,11 @@ Specification for the published dataset: file layout, node/edge schema, enums, a
 
 ## Interpretation
 
-**Async span topology: parent-child.** A consumer's span is a child of the producer's publish span, in the same trace. Async edges are recovered from span attributes; the parent-child pair only supplies a routing key that one side's instrumentation does not record.
+**Async span topology: parent-child.** A consumer's span is a child of the producer's publish span, in the same trace. Publish edges are recovered from span attributes; the parent-child pair only supplies a routing key that one side's instrumentation does not record. Route and deliver edges have no spans of their own, so they are observed by inference: a publish→consume pair marks the route and deliver edges that carry its routing key to the consuming service.
 
 **Instance normalization.** Replica identity is stripped from traces, a node is a service, never one instance of it.
 
-**Derived edges.** There is always at most a single async-derived edge between two services in each direction - no matter how many different async edges it could be derived from.
+**Derived edges.** There is always at most a single async-derived edge between two services in each direction - no matter how many different async edges it could be derived from. Its endpoints are null, `derived_from` lists the async edges connecting the two services, and it is `static` / `observed` when at least one publish → route → deliver chain between them is.
 
 **Service-wide edges.** Some calls are made by service-wide machinery (a middleware, an interceptor or the framework) rather than by a handler, and any of the service's endpoints can trigger them. These edges carry `caller_endpoint: null`, so a service has at most one such edge per callee endpoint. Currently this covers JWKS key fetches (`GET /.well-known/jwks.json` on `auth`).
 
