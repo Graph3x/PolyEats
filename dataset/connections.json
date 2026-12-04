@@ -238,6 +238,72 @@
       "delivery": null
     },
     {
+      "id": "dest:rabbitmq:commands",
+      "kind": "destination",
+      "language": null,
+      "stack": null,
+      "broker": "rabbitmq",
+      "native_kind": "exchange",
+      "native_name": "commands",
+      "routing": "exact",
+      "delivery": null
+    },
+    {
+      "id": "dest:rabbitmq:dispatch",
+      "kind": "destination",
+      "language": null,
+      "stack": null,
+      "broker": "rabbitmq",
+      "native_kind": "queue",
+      "native_name": "dispatch",
+      "routing": "none",
+      "delivery": "competing"
+    },
+    {
+      "id": "dest:rabbitmq:events",
+      "kind": "destination",
+      "language": null,
+      "stack": null,
+      "broker": "rabbitmq",
+      "native_kind": "exchange",
+      "native_name": "events",
+      "routing": "pattern",
+      "delivery": null
+    },
+    {
+      "id": "dest:rabbitmq:notification-feed",
+      "kind": "destination",
+      "language": null,
+      "stack": null,
+      "broker": "rabbitmq",
+      "native_kind": "queue",
+      "native_name": "notification-feed",
+      "routing": "none",
+      "delivery": "competing"
+    },
+    {
+      "id": "dest:rabbitmq:order-state",
+      "kind": "destination",
+      "language": null,
+      "stack": null,
+      "broker": "rabbitmq",
+      "native_kind": "queue",
+      "native_name": "order-state",
+      "routing": "none",
+      "delivery": "competing"
+    },
+    {
+      "id": "dest:rabbitmq:payment",
+      "kind": "destination",
+      "language": null,
+      "stack": null,
+      "broker": "rabbitmq",
+      "native_kind": "queue",
+      "native_name": "payment",
+      "routing": "none",
+      "delivery": "competing"
+    },
+    {
       "id": "dispatch",
       "kind": "service",
       "language": "go",
@@ -385,6 +451,17 @@
       "kind": "service",
       "language": "python",
       "stack": "flask",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "rabbitmq",
+      "kind": "broker",
+      "language": null,
+      "stack": "rabbitmq",
       "broker": null,
       "native_kind": null,
       "native_name": null,
