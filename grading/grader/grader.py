@@ -70,7 +70,7 @@ class Grader:
 
     def _score_base(self):
 
-        if {x["id"] for x in self.work_nodes} != set(self.work_sub_nodes):
+        if set(self.work_sub_nodes) - {x["id"] for x in self.work_nodes}:
             print(
                 "You have a node mismatch - this generally shouldn't happen.\n"
                 "Please check your naming convention.",
