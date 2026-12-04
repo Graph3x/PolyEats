@@ -12,4 +12,5 @@ INSERT INTO promotions (code, name, percent, cuisine, restaurant_city, customer_
   ('CZECH10',     'Czech cuisine week',    10, 'czech', NULL,        NULL),
   ('LOCAL15',     'Krecovice restaurants', 15, NULL,    'Krecovice', NULL),
   ('NEIGHBOUR20', 'Krecovice customers',   20, NULL,    NULL,        'Krecovice'),
-  ('PRAGUE25',    'Prague restaurants',    25, NULL,    'Praha',     NULL);
+  ('PRAGUE25',    'Prague restaurants',    25, NULL,    'Praha',     NULL),
+  ('TASTING100',  'Free tasting menu',     100, 'tasting', NULL,     NULL);

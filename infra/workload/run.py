@@ -355,6 +355,14 @@ def order():
         report(rejected, {"type": "rejected"}, token)
         await_cancelled(feed, rejected, "rejected", token)
 
+    # TASTING100 makes the order free, so order-state skips payment and the refund.
+    tasting = {"name": "Bistro", "cuisine": "tasting"}
+    call("PUT", f"{restaurants}/{customer_id}", tasting, token=token)
+    free = checkout(token, {"name": "Degustace", "price": 9900}, 1)
+    if free and await_entry(feed, "order.placed", free, token):
+        report(free, {"type": "rejected"}, token)
+        await_cancelled(feed, free, "rejected", token)
+
     call("DELETE", f"{users}/{customer_id}", token=token)
     call("DELETE", f"{restaurants}/{customer_id}", token=token)
 
