@@ -106,24 +106,43 @@ class Grader:
         if self.nodes is None:
             raise PipelineException("Scoring without loaded data")
 
-        self.work_nodes, self.work_edges = self.nodes, self.edges
-        self.work_sub_nodes = self.submitted_nodes
-        self.work_sub_edges = self.submitted_edges
+        # SAR tools report only the derived service-to-service async edges.
+        hidden = {x["id"] for x in self.nodes if x["kind"] in ("destination", "broker")}
+        self.work_nodes = [x for x in self.nodes if x["id"] not in hidden]
+        self.work_edges = [x for x in self.edges if x["type"] != "async"]
+        self.work_sub_nodes = [x for x in self.submitted_nodes if x not in hidden]
+        self.work_sub_edges = [
+            x
+            for x in self.submitted_edges
+            if x["caller"] not in hidden and x["callee"] not in hidden
+        ]
 
         if not dbs:
-            self.work_nodes = [x for x in self.nodes if x["kind"] != "datastore"]
-            self.work_edges = [x for x in self.edges if x["type"] != "query"]
+            self.work_nodes = [x for x in self.work_nodes if x["kind"] != "datastore"]
+            self.work_edges = [x for x in self.work_edges if x["type"] != "query"]
             self.work_sub_nodes = [
-                x for x in self.submitted_nodes if not x.startswith("db:")
+                x for x in self.work_sub_nodes if not x.startswith("db:")
             ]
             self.work_sub_edges = [
-                x for x in self.submitted_edges if not x["callee"].startswith("db:")
+                x for x in self.work_sub_edges if not x["callee"].startswith("db:")
             ]
 
-        if async_edges:
-            raise NotImplementedError("Async not implemented")
-        else:
-            pass  # TODO
+        if not async_edges:
+            derived = {
+                (x["caller"], x["callee"])
+                for x in self.work_edges
+                if x["type"] == "async-derived"
+            }
+            self.work_edges = [
+                x for x in self.work_edges if x["type"] != "async-derived"
+            ]
+            # Submissions carry no edge type, so an async-only pair is neither credited nor penalised.
+            ignored = derived - {(x["caller"], x["callee"]) for x in self.work_edges}
+            self.work_sub_edges = [
+                x
+                for x in self.work_sub_edges
+                if (x["caller"], x["callee"]) not in ignored
+            ]
 
         if extended:
             correct, missing, additional = self._score_extended()
