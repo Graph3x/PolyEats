@@ -305,14 +305,14 @@ def report(order_id, fact, token, expect=202):
 def fulfil(order_id, feed, token):
     pickup_at = datetime.now(timezone.utc).isoformat()
     steps = [
-        ({"type": "accepted", "pickupAt": pickup_at}, "order.accepted"),
-        ({"type": "ready"}, "order.ready"),
-        ({"type": "picked_up"}, "order.picked_up"),
-        ({"type": "delivered"}, "order.delivered"),
+        ({"type": "accepted", "pickupAt": pickup_at}, ["order.accepted"]),
+        ({"type": "ready"}, ["order.ready", "courier.assigned"]),
+        ({"type": "picked_up"}, ["order.picked_up"]),
+        ({"type": "delivered"}, ["order.delivered"]),
     ]
-    for fact, key in steps:
+    for fact, keys in steps:
         report(order_id, fact, token)
-        if not await_entry(feed, key, order_id, token):
+        if not all(await_entry(feed, key, order_id, token) for key in keys):
             return
 
 
