@@ -27,7 +27,7 @@ The diagram shows the target system. Not all services are implemented yet; the p
 docker compose up --build
 ```
 
-Brings up the entire stack. Jaeger (traces) is available at [http://localhost:16686](http://localhost:16686).
+Brings up the entire stack. Jaeger (traces) is available at [http://localhost:16686](http://localhost:16686). The stack needs about 6 GB of free memory.
 
 Once everything is healthy, you can run the smoke test against the running stack:
 
