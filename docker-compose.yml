@@ -42,16 +42,13 @@ services:
         condition: service_completed_successfully
       jaeger:
         condition: service_started
-    ports:
-      - "4317:4317" # OTLP gRPC
-      - "4318:4318" # OTLP HTTP
     networks:
       - polyeats
 
   jaeger:
     image: jaegertracing/jaeger:2.20.0
     ports:
-      - "16686:16686" # UI
+      - "127.0.0.1:16686:16686" # UI
     networks:
       - polyeats
 
@@ -87,7 +84,7 @@ services:
       RABBITMQ_DEFAULT_USER: polyeats
       RABBITMQ_DEFAULT_PASS: polyeats
     ports:
-      - "15672:15672" # UI
+      - "127.0.0.1:15672:15672" # UI
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 5s
@@ -103,7 +100,7 @@ services:
       OTEL_SERVICE_NAME: gateway
       AUTH_ADDR: auth:9090
     ports:
-      - "8004:8080" # REST
+      - "127.0.0.1:8004:8080" # REST
     healthcheck: *healthcheck
     networks:
       - polyeats
