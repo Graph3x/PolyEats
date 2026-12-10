@@ -126,12 +126,23 @@ services:
     networks:
       - polyeats
 
+  eta:
+    build: ./services/eta
+    environment:
+      <<: [*otel, *jwks]
+      OTEL_SERVICE_NAME: eta
+      ROUTING_ADDR: routing:9090
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
   order-tracking:
     build: ./services/order-tracking
     environment:
       <<: [*otel, *jwks]
       OTEL_SERVICE_NAME: order-tracking
       GEOCODING_ADDR: geocoding:9090
+      ETA_ADDR: eta:9090
     healthcheck: *healthcheck
     networks:
       - polyeats

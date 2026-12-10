@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package eta;
+
+option go_package = "eta/proto";
+option java_package = "com.polyeats.eta";
+option java_multiple_files = true;
+
+service Eta {
+  rpc Estimate(EstimateRequest) returns (EstimateResponse);
+}
+
+message Coordinates {
+  double lat = 1;
+  double lon = 2;
+}
+
+message Owner {
+  string type = 1;
+  string id = 2;
+}
+
+message Location {
+  oneof kind {
+    Coordinates coordinates = 1;
+    Owner owner = 2;
+  }
+}
+
+message EstimateRequest {
+  Coordinates courier = 1;
+  Location pickup = 2;
+  Location dropoff = 3;
+  bool picked_up = 4;
+  int64 pickup_at = 5;
+}
+
+message EstimateResponse {
+  int64 arrival_at = 1;
+  double duration_s = 2;
+}

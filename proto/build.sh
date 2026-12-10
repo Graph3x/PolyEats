@@ -17,6 +17,16 @@ protoc -I . \
   --go-grpc_out=services/routing --go-grpc_opt=paths=source_relative \
   proto/routing.proto
 
+echo "eta (go)"
+protoc -I . \
+  --go_out=services/eta --go_opt=paths=source_relative \
+  --go-grpc_out=services/eta --go-grpc_opt=paths=source_relative \
+  proto/eta.proto
+protoc -I . \
+  --go_out=services/eta/routing --go_opt=paths=source_relative \
+  --go-grpc_out=services/eta/routing --go-grpc_opt=paths=source_relative \
+  proto/routing.proto
+
 echo "auth (go)"
 protoc -I . \
   --go_out=services/auth --go_opt=paths=source_relative \
