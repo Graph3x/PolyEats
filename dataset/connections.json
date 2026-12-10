@@ -238,17 +238,6 @@
       "delivery": null
     },
     {
-      "id": "eta",
-      "kind": "service",
-      "language": "go",
-      "stack": "grpc-go",
-      "broker": null,
-      "native_kind": null,
-      "native_name": null,
-      "routing": null,
-      "delivery": null
-    },
-    {
       "id": "db:user",
       "kind": "datastore",
       "language": null,
@@ -315,6 +304,17 @@
       "delivery": "competing"
     },
     {
+      "id": "dest:rabbitmq:order-tracking",
+      "kind": "destination",
+      "language": null,
+      "stack": null,
+      "broker": "rabbitmq",
+      "native_kind": "queue",
+      "native_name": null,
+      "routing": "none",
+      "delivery": "broadcast"
+    },
+    {
       "id": "dest:rabbitmq:payment",
       "kind": "destination",
       "language": null,
@@ -327,6 +327,17 @@
     },
     {
       "id": "dispatch",
+      "kind": "service",
+      "language": "go",
+      "stack": "grpc-go",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "eta",
       "kind": "service",
       "language": "go",
       "stack": "grpc-go",
@@ -1340,6 +1351,26 @@
       "observed": false
     },
     {
+      "id": "dest:rabbitmq:events.dest:rabbitmq:order-tracking.b11659",
+      "caller": "dest:rabbitmq:events",
+      "caller_endpoint": null,
+      "callee": "dest:rabbitmq:order-tracking",
+      "callee_endpoint": null,
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": {
+        "type": "pattern",
+        "syntax": "amqp-topic",
+        "expression": "order.*"
+      },
+      "role": "primary",
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "dest:rabbitmq:notification-feed.notification-feed.0561e3",
       "caller": "dest:rabbitmq:notification-feed",
       "caller_endpoint": null,
@@ -1596,6 +1627,102 @@
       "observed": false
     },
     {
+      "id": "dest:rabbitmq:order-tracking.order-tracking.0561e3",
+      "caller": "dest:rabbitmq:order-tracking",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": "on:order.cancelled",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:order-tracking.order-tracking.268be7",
+      "caller": "dest:rabbitmq:order-tracking",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": "on:order.placed",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:order-tracking.order-tracking.796ae6",
+      "caller": "dest:rabbitmq:order-tracking",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": "on:order.picked_up",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:order-tracking.order-tracking.e2ec3d",
+      "caller": "dest:rabbitmq:order-tracking",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": "on:order.ready",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:order-tracking.order-tracking.e71e03",
+      "caller": "dest:rabbitmq:order-tracking",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": "on:order.accepted",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:order-tracking.order-tracking.ef16b3",
+      "caller": "dest:rabbitmq:order-tracking",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": "on:order.delivered",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "dest:rabbitmq:payment.payment.629f48",
       "caller": "dest:rabbitmq:payment",
       "caller_endpoint": null,
@@ -1696,6 +1823,45 @@
         "dest:rabbitmq:order-state.order-state.2b4ec5",
         "dispatch.dest:rabbitmq:events.38ee52"
       ],
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "eta.auth.997ab8",
+      "caller": "eta",
+      "caller_endpoint": null,
+      "callee": "auth",
+      "callee_endpoint": "GET /.well-known/jwks.json",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "env-var-config",
+        "object-state"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "eta.routing.59ef04",
+      "caller": "eta",
+      "caller_endpoint": "Eta/Estimate",
+      "callee": "routing",
+      "callee_endpoint": "Routing/Route",
+      "type": "grpc",
+      "pattern": [
+        "env-var-config",
+        "object-state"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
       "static": true,
       "observed": false
     },
@@ -3671,6 +3837,39 @@
       "observed": false
     },
     {
+      "id": "order-state.order-tracking.de2d1a",
+      "caller": "order-state",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:events.dest:rabbitmq:order-tracking.b11659",
+        "dest:rabbitmq:order-tracking.order-tracking.0561e3",
+        "dest:rabbitmq:order-tracking.order-tracking.268be7",
+        "dest:rabbitmq:order-tracking.order-tracking.796ae6",
+        "dest:rabbitmq:order-tracking.order-tracking.e2ec3d",
+        "dest:rabbitmq:order-tracking.order-tracking.e71e03",
+        "dest:rabbitmq:order-tracking.order-tracking.ef16b3",
+        "order-state.dest:rabbitmq:events.166a11",
+        "order-state.dest:rabbitmq:events.1c5ed9",
+        "order-state.dest:rabbitmq:events.2617ff",
+        "order-state.dest:rabbitmq:events.2e8dce",
+        "order-state.dest:rabbitmq:events.8e0da2",
+        "order-state.dest:rabbitmq:events.a1f1f4",
+        "order-state.dest:rabbitmq:events.d51870",
+        "order-state.dest:rabbitmq:events.d9ad06",
+        "order-state.dest:rabbitmq:events.dfcff4"
+      ],
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "order-state.payment.de2d1a",
       "caller": "order-state",
       "caller_endpoint": null,
@@ -3700,6 +3899,24 @@
       "callee": "auth",
       "callee_endpoint": "GET /.well-known/jwks.json",
       "type": "rest",
+      "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order-tracking.eta.cb983c",
+      "caller": "order-tracking",
+      "caller_endpoint": "GET /tracking/{order_id}",
+      "callee": "eta",
+      "callee_endpoint": "Eta/Estimate",
+      "type": "grpc",
       "pattern": [
         "env-var-config"
       ],
@@ -4502,7 +4719,7 @@
       "observed": false
     },
     {
-      "id": "routing.address.35d1f1",
+      "id": "routing.address.c483ca",
       "caller": "routing",
       "caller_endpoint": "Routing/Route",
       "callee": "address",
@@ -4720,63 +4937,6 @@
       "pattern": [
         "client-wrapper",
         "literal-url"
-      ],
-      "routing_key": null,
-      "headers": null,
-      "selector": null,
-      "role": null,
-      "derived_from": null,
-      "static": true,
-      "observed": false
-    },
-    {
-      "id": null,
-      "caller": "order-tracking",
-      "caller_endpoint": "GET /tracking/{order_id}",
-      "callee": "eta",
-      "callee_endpoint": "Eta/Estimate",
-      "type": "grpc",
-      "pattern": [
-        "env-var-config"
-      ],
-      "routing_key": null,
-      "headers": null,
-      "selector": null,
-      "role": null,
-      "derived_from": null,
-      "static": true,
-      "observed": false
-    },
-    {
-      "id": null,
-      "caller": "eta",
-      "caller_endpoint": "Eta/Estimate",
-      "callee": "routing",
-      "callee_endpoint": "Routing/Route",
-      "type": "grpc",
-      "pattern": [
-        "env-var-config",
-        "object-state"
-      ],
-      "routing_key": null,
-      "headers": null,
-      "selector": null,
-      "role": null,
-      "derived_from": null,
-      "static": true,
-      "observed": false
-    },
-    {
-      "id": null,
-      "caller": "eta",
-      "caller_endpoint": null,
-      "callee": "auth",
-      "callee_endpoint": "GET /.well-known/jwks.json",
-      "type": "rest",
-      "pattern": [
-        "client-wrapper",
-        "env-var-config",
-        "object-state"
       ],
       "routing_key": null,
       "headers": null,
