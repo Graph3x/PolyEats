@@ -291,6 +291,17 @@ def await_entry(feed, key, order_id, token):
     return None
 
 
+def await_status(order_id, status, token):
+    tracking = f"{GATEWAY}/order-tracking/tracking/{order_id}"
+    for _ in range(20):
+        found = call("GET", tracking, token=token)
+        if found and found["status"] == status:
+            return found
+        time.sleep(0.5)
+    failures.append(f"{order_id} never reached {status} in tracking")
+    return None
+
+
 def await_cancelled(feed, order_id, reason, token):
     cancelled = await_entry(feed, "order.cancelled", order_id, token)
     if cancelled and cancelled.get("reason") != reason:
@@ -313,6 +324,8 @@ def fulfil(order_id, feed, token):
     for fact, keys in steps:
         report(order_id, fact, token)
         if not all(await_entry(feed, key, order_id, token) for key in keys):
+            return
+        if not await_status(order_id, fact["type"], token):
             return
 
 
@@ -342,7 +355,9 @@ def order():
         call("GET", f"{GATEWAY}/order/orders/{placed}", token=token)
         report(placed, {"type": "cooked"}, token, expect=400)
         report(placed, {"type": "accepted"}, token, expect=400)
-        if await_entry(feed, "order.placed", placed, token):
+        if await_entry(feed, "order.placed", placed, token) and await_status(
+            placed, "placed", token
+        ):
             fulfil(placed, feed, token)
 
     # 1001 with NEIGHBOUR20 totals 801; the PSP stub declines totals ending in 1.
@@ -381,7 +396,12 @@ def gateway():
         return
 
     call("GET", f"{GATEWAY}/order-tracking/tracking/1", expect=401)
-    call("GET", f"{GATEWAY}/order-tracking/tracking/1", token=tokens["access_token"])
+    call(
+        "GET",
+        f"{GATEWAY}/order-tracking/tracking/1",
+        expect=404,
+        token=tokens["access_token"],
+    )
 
     call("POST", f"{GATEWAY}/auth/logout", {"refresh_token": tokens["refresh_token"]})
     call(
