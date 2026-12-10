@@ -1,7 +1,9 @@
+aio-pika==9.6.2
 fastapi==0.141.1
 grpcio==1.83.1
 opentelemetry-distro==0.65b0
 opentelemetry-exporter-otlp==1.44.0
+opentelemetry-instrumentation-aio-pika==0.65b0
 opentelemetry-instrumentation-fastapi==0.65b0
 opentelemetry-instrumentation-grpc==0.65b0
 opentelemetry-instrumentation-urllib==0.65b0

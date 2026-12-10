@@ -15,7 +15,7 @@ import uvicorn
 from aio_pika.abc import AbstractIncomingMessage
 from auth import Caller, verify
 from clients import grpc_channel
-from fastapi import Depends, FastAPI, Request, Response
+from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from opentelemetry import trace
 
 TIMEOUT = 5.0
@@ -23,10 +23,10 @@ EVENTS = "events"
 BINDING = "order.*"
 ROUTING_KEY = "messaging.rabbitmq.destination.routing_key"
 
-# Stand in for live data until courier-location exists and order.* is consumed.
+FINISHED = ("delivered", "cancelled")
+
+# Stands in for a live position until courier-location exists.
 COURIER_POSITION = (49.7175, 14.4661)
-RESTAURANT_POSITION = (49.7200, 14.4700)
-DELIVERY_POSITION = (49.7105, 14.4610)
 
 geocoding = geocoding_pb2_grpc.GeocodingStub(grpc_channel(os.environ["GEOCODING_ADDR"]))
 eta = eta_pb2_grpc.EtaStub(grpc_channel(os.environ["ETA_ADDR"]))
@@ -84,15 +84,18 @@ def upstream_failed(request: Request, e: grpc.RpcError):
     return Response(status_code=504 if timed_out else 502)
 
 
-def at(position):
-    latitude, longitude = position
-    return eta_pb2.Location(
-        coordinates=eta_pb2.Coordinates(lat=latitude, lon=longitude)
-    )
+def owner(kind: str, owner_id: str) -> eta_pb2.Location:
+    return eta_pb2.Location(owner=eta_pb2.Owner(type=kind, id=owner_id))
 
 
 @app.get("/tracking/{order_id}")
 def tracking(order_id: str, caller: Annotated[Caller, Depends(verify)]):
+    if order_id not in orders:
+        raise HTTPException(404)
+    order = dict(orders[order_id])
+    if caller.subject != order["account_id"]:
+        raise HTTPException(403)
+
     metadata = [("authorization", f"Bearer {caller.token}")]
     latitude, longitude = COURIER_POSITION
     request = geocoding_pb2.ReverseGeocodeRequest(
@@ -101,26 +104,34 @@ def tracking(order_id: str, caller: Annotated[Caller, Depends(verify)]):
     address = geocoding.ReverseGeocode(
         request, timeout=TIMEOUT, metadata=metadata
     ).address
-    estimate = eta.Estimate(
-        eta_pb2.EstimateRequest(
-            courier=eta_pb2.Coordinates(lat=latitude, lon=longitude),
-            pickup=at(RESTAURANT_POSITION),
-            dropoff=at(DELIVERY_POSITION),
-        ),
-        timeout=TIMEOUT,
-        metadata=metadata,
-    )
+
+    arrival_at = None
+    if order["status"] not in FINISHED:
+        estimate = eta.Estimate(
+            eta_pb2.EstimateRequest(
+                courier=eta_pb2.Coordinates(lat=latitude, lon=longitude),
+                pickup=owner("restaurant", order["restaurant_id"]),
+                dropoff=owner("user", order["account_id"]),
+                picked_up=order["status"] == "picked_up",
+                pickup_at=order["pickup_at"],
+            ),
+            timeout=TIMEOUT,
+            metadata=metadata,
+        )
+        arrival_at = datetime.fromtimestamp(
+            estimate.arrival_at, timezone.utc
+        ).isoformat()
+
     return {
         "orderId": order_id,
+        "status": order["status"],
         "courierLocation": {
             "street": address.street,
             "buildingNumber": address.building_number,
             "city": address.city,
             "postalCode": address.postal_code,
         },
-        "arrivalAt": datetime.fromtimestamp(
-            estimate.arrival_at, timezone.utc
-        ).isoformat(),
+        "arrivalAt": arrival_at,
     }
 
 
