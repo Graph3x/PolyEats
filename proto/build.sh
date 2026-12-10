@@ -44,7 +44,7 @@ python -m grpc_tools.protoc -I proto \
   --python_out=services/order-tracking \
   --pyi_out=services/order-tracking \
   --grpc_python_out=services/order-tracking \
-  proto/geocoding.proto
+  proto/geocoding.proto proto/eta.proto
 
 echo "address (proto copy)"
 mkdir -p services/address/src/main/proto
