@@ -11,6 +11,12 @@ protoc -I . \
   --go-grpc_out=services/geocoding --go-grpc_opt=paths=source_relative \
   proto/geocoding.proto
 
+echo "routing (go)"
+protoc -I . \
+  --go_out=services/routing --go_opt=paths=source_relative \
+  --go-grpc_out=services/routing --go-grpc_opt=paths=source_relative \
+  proto/routing.proto
+
 echo "auth (go)"
 protoc -I . \
   --go_out=services/auth --go_opt=paths=source_relative \

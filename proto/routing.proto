@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package routing;
+
+option go_package = "routing/proto";
+option java_package = "com.polyeats.routing";
+option java_multiple_files = true;
+
+service Routing {
+  rpc Route(RouteRequest) returns (RouteResponse);
+}
+
+message Coordinates {
+  double lat = 1;
+  double lon = 2;
+}
+
+message Location {
+  oneof kind {
+    int64 address_id = 1;
+    Coordinates coordinates = 2;
+  }
+}
+
+message RouteRequest {
+  Location origin = 1;
+  Location destination = 2;
+}
+
+message RouteResponse {
+  double distance_m = 1;
+  double duration_s = 2;
+}
