@@ -49,8 +49,8 @@ func (s *routingServer) snap(ctx context.Context, location *pb.Location) (int64,
 	switch kind := location.GetKind().(type) {
 	case *pb.Location_Coordinates:
 		coordinates = kind.Coordinates
-	case *pb.Location_AddressId:
-		resolved, err := s.address.coordinates(ctx, kind.AddressId)
+	case *pb.Location_Owner:
+		resolved, err := s.address.coordinates(ctx, kind.Owner)
 		if err != nil {
 			return 0, err
 		}

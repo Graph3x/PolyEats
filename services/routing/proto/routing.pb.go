@@ -73,12 +73,64 @@ func (x *Coordinates) GetLon() float64 {
 	return 0
 }
 
+type Owner struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Type          string                 `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	Id            string                 `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Owner) Reset() {
+	*x = Owner{}
+	mi := &file_proto_routing_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Owner) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Owner) ProtoMessage() {}
+
+func (x *Owner) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_routing_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Owner.ProtoReflect.Descriptor instead.
+func (*Owner) Descriptor() ([]byte, []int) {
+	return file_proto_routing_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *Owner) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
+}
+
+func (x *Owner) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 type Location struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Kind:
 	//
-	//	*Location_AddressId
 	//	*Location_Coordinates
+	//	*Location_Owner
 	Kind          isLocation_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -86,7 +138,7 @@ type Location struct {
 
 func (x *Location) Reset() {
 	*x = Location{}
-	mi := &file_proto_routing_proto_msgTypes[1]
+	mi := &file_proto_routing_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -98,7 +150,7 @@ func (x *Location) String() string {
 func (*Location) ProtoMessage() {}
 
 func (x *Location) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_routing_proto_msgTypes[1]
+	mi := &file_proto_routing_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -111,7 +163,7 @@ func (x *Location) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Location.ProtoReflect.Descriptor instead.
 func (*Location) Descriptor() ([]byte, []int) {
-	return file_proto_routing_proto_rawDescGZIP(), []int{1}
+	return file_proto_routing_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *Location) GetKind() isLocation_Kind {
@@ -119,15 +171,6 @@ func (x *Location) GetKind() isLocation_Kind {
 		return x.Kind
 	}
 	return nil
-}
-
-func (x *Location) GetAddressId() int64 {
-	if x != nil {
-		if x, ok := x.Kind.(*Location_AddressId); ok {
-			return x.AddressId
-		}
-	}
-	return 0
 }
 
 func (x *Location) GetCoordinates() *Coordinates {
@@ -139,21 +182,30 @@ func (x *Location) GetCoordinates() *Coordinates {
 	return nil
 }
 
+func (x *Location) GetOwner() *Owner {
+	if x != nil {
+		if x, ok := x.Kind.(*Location_Owner); ok {
+			return x.Owner
+		}
+	}
+	return nil
+}
+
 type isLocation_Kind interface {
 	isLocation_Kind()
 }
 
-type Location_AddressId struct {
-	AddressId int64 `protobuf:"varint,1,opt,name=address_id,json=addressId,proto3,oneof"`
-}
-
 type Location_Coordinates struct {
-	Coordinates *Coordinates `protobuf:"bytes,2,opt,name=coordinates,proto3,oneof"`
+	Coordinates *Coordinates `protobuf:"bytes,1,opt,name=coordinates,proto3,oneof"`
 }
 
-func (*Location_AddressId) isLocation_Kind() {}
+type Location_Owner struct {
+	Owner *Owner `protobuf:"bytes,2,opt,name=owner,proto3,oneof"`
+}
 
 func (*Location_Coordinates) isLocation_Kind() {}
+
+func (*Location_Owner) isLocation_Kind() {}
 
 type RouteRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -165,7 +217,7 @@ type RouteRequest struct {
 
 func (x *RouteRequest) Reset() {
 	*x = RouteRequest{}
-	mi := &file_proto_routing_proto_msgTypes[2]
+	mi := &file_proto_routing_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -177,7 +229,7 @@ func (x *RouteRequest) String() string {
 func (*RouteRequest) ProtoMessage() {}
 
 func (x *RouteRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_routing_proto_msgTypes[2]
+	mi := &file_proto_routing_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -190,7 +242,7 @@ func (x *RouteRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteRequest.ProtoReflect.Descriptor instead.
 func (*RouteRequest) Descriptor() ([]byte, []int) {
-	return file_proto_routing_proto_rawDescGZIP(), []int{2}
+	return file_proto_routing_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *RouteRequest) GetOrigin() *Location {
@@ -217,7 +269,7 @@ type RouteResponse struct {
 
 func (x *RouteResponse) Reset() {
 	*x = RouteResponse{}
-	mi := &file_proto_routing_proto_msgTypes[3]
+	mi := &file_proto_routing_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -229,7 +281,7 @@ func (x *RouteResponse) String() string {
 func (*RouteResponse) ProtoMessage() {}
 
 func (x *RouteResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_proto_routing_proto_msgTypes[3]
+	mi := &file_proto_routing_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -242,7 +294,7 @@ func (x *RouteResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteResponse.ProtoReflect.Descriptor instead.
 func (*RouteResponse) Descriptor() ([]byte, []int) {
-	return file_proto_routing_proto_rawDescGZIP(), []int{3}
+	return file_proto_routing_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *RouteResponse) GetDistanceM() float64 {
@@ -266,11 +318,13 @@ const file_proto_routing_proto_rawDesc = "" +
 	"\x13proto/routing.proto\x12\arouting\"1\n" +
 	"\vCoordinates\x12\x10\n" +
 	"\x03lat\x18\x01 \x01(\x01R\x03lat\x12\x10\n" +
-	"\x03lon\x18\x02 \x01(\x01R\x03lon\"m\n" +
-	"\bLocation\x12\x1f\n" +
-	"\n" +
-	"address_id\x18\x01 \x01(\x03H\x00R\taddressId\x128\n" +
-	"\vcoordinates\x18\x02 \x01(\v2\x14.routing.CoordinatesH\x00R\vcoordinatesB\x06\n" +
+	"\x03lon\x18\x02 \x01(\x01R\x03lon\"+\n" +
+	"\x05Owner\x12\x12\n" +
+	"\x04type\x18\x01 \x01(\tR\x04type\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\tR\x02id\"t\n" +
+	"\bLocation\x128\n" +
+	"\vcoordinates\x18\x01 \x01(\v2\x14.routing.CoordinatesH\x00R\vcoordinates\x12&\n" +
+	"\x05owner\x18\x02 \x01(\v2\x0e.routing.OwnerH\x00R\x05ownerB\x06\n" +
 	"\x04kind\"n\n" +
 	"\fRouteRequest\x12)\n" +
 	"\x06origin\x18\x01 \x01(\v2\x11.routing.LocationR\x06origin\x123\n" +
@@ -296,24 +350,26 @@ func file_proto_routing_proto_rawDescGZIP() []byte {
 	return file_proto_routing_proto_rawDescData
 }
 
-var file_proto_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_proto_routing_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_proto_routing_proto_goTypes = []any{
 	(*Coordinates)(nil),   // 0: routing.Coordinates
-	(*Location)(nil),      // 1: routing.Location
-	(*RouteRequest)(nil),  // 2: routing.RouteRequest
-	(*RouteResponse)(nil), // 3: routing.RouteResponse
+	(*Owner)(nil),         // 1: routing.Owner
+	(*Location)(nil),      // 2: routing.Location
+	(*RouteRequest)(nil),  // 3: routing.RouteRequest
+	(*RouteResponse)(nil), // 4: routing.RouteResponse
 }
 var file_proto_routing_proto_depIdxs = []int32{
 	0, // 0: routing.Location.coordinates:type_name -> routing.Coordinates
-	1, // 1: routing.RouteRequest.origin:type_name -> routing.Location
-	1, // 2: routing.RouteRequest.destination:type_name -> routing.Location
-	2, // 3: routing.Routing.Route:input_type -> routing.RouteRequest
-	3, // 4: routing.Routing.Route:output_type -> routing.RouteResponse
-	4, // [4:5] is the sub-list for method output_type
-	3, // [3:4] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	1, // 1: routing.Location.owner:type_name -> routing.Owner
+	2, // 2: routing.RouteRequest.origin:type_name -> routing.Location
+	2, // 3: routing.RouteRequest.destination:type_name -> routing.Location
+	3, // 4: routing.Routing.Route:input_type -> routing.RouteRequest
+	4, // 5: routing.Routing.Route:output_type -> routing.RouteResponse
+	5, // [5:6] is the sub-list for method output_type
+	4, // [4:5] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_proto_routing_proto_init() }
@@ -321,9 +377,9 @@ func file_proto_routing_proto_init() {
 	if File_proto_routing_proto != nil {
 		return
 	}
-	file_proto_routing_proto_msgTypes[1].OneofWrappers = []any{
-		(*Location_AddressId)(nil),
+	file_proto_routing_proto_msgTypes[2].OneofWrappers = []any{
 		(*Location_Coordinates)(nil),
+		(*Location_Owner)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -331,7 +387,7 @@ func file_proto_routing_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_routing_proto_rawDesc), len(file_proto_routing_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -15,10 +15,15 @@ message Coordinates {
   double lon = 2;
 }
 
+message Owner {
+  string type = 1;
+  string id = 2;
+}
+
 message Location {
   oneof kind {
-    int64 address_id = 1;
-    Coordinates coordinates = 2;
+    Coordinates coordinates = 1;
+    Owner owner = 2;
   }
 }
 

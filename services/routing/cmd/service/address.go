@@ -6,7 +6,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"strconv"
+	"net/url"
 
 	pb "routing/proto"
 
@@ -20,8 +20,9 @@ type addressClient struct {
 	client *http.Client
 }
 
-func (a *addressClient) coordinates(ctx context.Context, id int64) (*pb.Coordinates, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.url+"/addresses/"+strconv.FormatInt(id, 10), nil)
+func (a *addressClient) coordinates(ctx context.Context, owner *pb.Owner) (*pb.Coordinates, error) {
+	query := url.Values{"ownerType": {owner.GetType()}, "ownerId": {owner.GetId()}}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, a.url+"/addresses?"+query.Encode(), nil)
 	if err != nil {
 		return nil, status.Error(codes.Internal, "address request failed")
 	}
@@ -39,20 +40,19 @@ func (a *addressClient) coordinates(ctx context.Context, id int64) (*pb.Coordina
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	switch resp.StatusCode {
-	case http.StatusOK:
-	case http.StatusNotFound:
-		return nil, status.Error(codes.NotFound, "address not found")
-	default:
+	if resp.StatusCode != http.StatusOK {
 		return nil, status.Errorf(codes.Unavailable, "address status %d", resp.StatusCode)
 	}
 
-	var address struct {
+	var addresses []struct {
 		Lat float64 `json:"lat"`
 		Lon float64 `json:"lon"`
 	}
-	if err := json.NewDecoder(resp.Body).Decode(&address); err != nil {
+	if err := json.NewDecoder(resp.Body).Decode(&addresses); err != nil {
 		return nil, status.Error(codes.Internal, "address response invalid")
 	}
-	return &pb.Coordinates{Lat: address.Lat, Lon: address.Lon}, nil
+	if len(addresses) == 0 {
+		return nil, status.Error(codes.NotFound, "address not found")
+	}
+	return &pb.Coordinates{Lat: addresses[0].Lat, Lon: addresses[0].Lon}, nil
 }

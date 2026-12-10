@@ -4495,7 +4495,7 @@
       "caller": "routing",
       "caller_endpoint": "Routing/Route",
       "callee": "address",
-      "callee_endpoint": "GET /addresses/{id}",
+      "callee_endpoint": "GET /addresses",
       "type": "rest",
       "pattern": [
         "client-wrapper",
