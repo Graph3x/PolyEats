@@ -238,6 +238,17 @@
       "delivery": null
     },
     {
+      "id": "eta",
+      "kind": "service",
+      "language": "go",
+      "stack": "grpc-go",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
       "id": "db:user",
       "kind": "datastore",
       "language": null,
@@ -4709,6 +4720,63 @@
       "pattern": [
         "client-wrapper",
         "literal-url"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": null,
+      "caller": "order-tracking",
+      "caller_endpoint": "GET /tracking/{order_id}",
+      "callee": "eta",
+      "callee_endpoint": "Eta/Estimate",
+      "type": "grpc",
+      "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": null,
+      "caller": "eta",
+      "caller_endpoint": "Eta/Estimate",
+      "callee": "routing",
+      "callee_endpoint": "Routing/Route",
+      "type": "grpc",
+      "pattern": [
+        "env-var-config",
+        "object-state"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": null,
+      "caller": "eta",
+      "caller_endpoint": null,
+      "callee": "auth",
+      "callee_endpoint": "GET /.well-known/jwks.json",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "env-var-config",
+        "object-state"
       ],
       "routing_key": null,
       "headers": null,
