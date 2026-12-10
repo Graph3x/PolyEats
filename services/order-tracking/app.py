@@ -1,27 +1,76 @@
+import json
+import logging
 import os
+from contextlib import asynccontextmanager
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Any
 
+import aio_pika
 import eta_pb2
 import eta_pb2_grpc
 import geocoding_pb2
 import geocoding_pb2_grpc
 import grpc
 import uvicorn
+from aio_pika.abc import AbstractIncomingMessage
 from auth import Caller, verify
 from clients import grpc_channel
 from fastapi import Depends, FastAPI, Request, Response
+from opentelemetry import trace
 
 TIMEOUT = 5.0
+EVENTS = "events"
+BINDING = "order.*"
+ROUTING_KEY = "messaging.rabbitmq.destination.routing_key"
 
 # Stand in for live data until courier-location exists and order.* is consumed.
 COURIER_POSITION = (49.7175, 14.4661)
 RESTAURANT_POSITION = (49.7200, 14.4700)
 DELIVERY_POSITION = (49.7105, 14.4610)
 
-app = FastAPI()
 geocoding = geocoding_pb2_grpc.GeocodingStub(grpc_channel(os.environ["GEOCODING_ADDR"]))
 eta = eta_pb2_grpc.EtaStub(grpc_channel(os.environ["ETA_ADDR"]))
+log = logging.getLogger("order-tracking")
+
+orders: dict[str, dict[str, Any]] = {}
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    connection = await aio_pika.connect_robust(os.environ["AMQP_URL"])
+    channel = await connection.channel()
+    events = await channel.declare_exchange(
+        EVENTS, aio_pika.ExchangeType.TOPIC, durable=True
+    )
+    # Each instance gets its own queue, so every instance sees every event.
+    queue = await channel.declare_queue(exclusive=True)
+    await queue.bind(events, BINDING)
+    await queue.consume(deliver, no_ack=True)
+    yield
+    await connection.close()
+
+
+app = FastAPI(lifespan=lifespan)
+
+
+async def deliver(message: AbstractIncomingMessage) -> None:
+    key = message.routing_key or ""
+    # The instrumentation records only the exchange; observe.py needs the key.
+    trace.get_current_span().set_attribute(ROUTING_KEY, key)
+    try:
+        event = json.loads(message.body)
+        update = {
+            "account_id": event["account_id"],
+            "restaurant_id": event["restaurant_id"],
+            "status": key.removeprefix("order."),
+        }
+        if key == "order.accepted":
+            update["pickup_at"] = int(
+                datetime.fromisoformat(event["pickup_at"]).timestamp()
+            )
+        orders.setdefault(event["order_id"], {"pickup_at": 0}).update(update)
+    except (ValueError, KeyError, TypeError) as e:
+        log.warning("dropped %s: %r", key, e)
 
 
 @app.get("/health")
