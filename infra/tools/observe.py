@@ -10,7 +10,7 @@ import canonicalise
 from schema_constants import Constants
 
 SERVER, CLIENT, PRODUCER, CONSUMER = 2, 3, 4, 5
-SUPPORTED_TYPES = {"rest", "grpc", "query", "async", "async-derived"}
+SUPPORTED_TYPES = {"rest", "grpc", "grpc-stream", "query", "async", "async-derived"}
 ROUTING_KEY = "messaging.rabbitmq.destination.routing_key"
 UPGRADE = "http.request.header.upgrade"
 KEY_VALUE = {"redis", "valkey"}
