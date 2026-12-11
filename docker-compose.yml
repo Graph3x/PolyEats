@@ -166,6 +166,7 @@ services:
     environment:
       <<: [*otel, *jwks]
       OTEL_SERVICE_NAME: courier-gateway
+      OTEL_INSTRUMENTATION_HTTP_SERVER_CAPTURE_REQUEST_HEADERS: upgrade
       COURIER_LOCATION_HOST: courier-location
     ports:
       - "127.0.0.1:8005:8080" # WebSocket

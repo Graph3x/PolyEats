@@ -12,6 +12,7 @@ from schema_constants import Constants
 SERVER, CLIENT, PRODUCER, CONSUMER = 2, 3, 4, 5
 SUPPORTED_TYPES = {"rest", "grpc", "query", "async", "async-derived"}
 ROUTING_KEY = "messaging.rabbitmq.destination.routing_key"
+UPGRADE = "http.request.header.upgrade"
 KEY_VALUE = {"redis", "valkey"}
 EXTERNAL = {
     "api.payments.example": "payment-external-stub",
@@ -61,6 +62,13 @@ def endpoint(server):
         full = method if "/" in method else f"{attrs.get('rpc.service')}/{method}"
         service, method = full.lstrip("/").split("/")
         return f"{service.rsplit('.', 1)[-1]}/{method}"
+    # Captured headers are exported as string arrays.
+    upgrade = attrs.get(UPGRADE) or {}
+    values = [
+        value.get("stringValue", "").lower() for value in upgrade.get("values", [])
+    ]
+    if "websocket" in values:
+        return f"WS {attrs.get('http.route') or attrs.get('url.path')}"
     if attrs.get("http.route"):
         method = attrs.get("http.request.method") or attrs.get("http.method")
         return f"{method} {attrs['http.route']}"

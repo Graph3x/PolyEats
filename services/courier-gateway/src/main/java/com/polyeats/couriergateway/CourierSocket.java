@@ -8,6 +8,7 @@ import io.grpc.Channel;
 import io.grpc.Metadata;
 import io.grpc.stub.MetadataUtils;
 import io.grpc.stub.StreamObserver;
+import io.opentelemetry.api.trace.Span;
 import io.quarkus.grpc.GrpcClient;
 import io.quarkus.security.Authenticated;
 import io.quarkus.websockets.next.OnClose;
@@ -37,8 +38,13 @@ public class CourierSocket {
 
     private final Map<String, StreamObserver<Position>> reports = new ConcurrentHashMap<>();
 
+    private final Map<String, Span> upgrades = new ConcurrentHashMap<>();
+
     @OnOpen
     public void open(WebSocketConnection connection) {
+        // The agent never ends the upgrade request's server span; ending it on close makes it
+        // span the connection.
+        upgrades.put(connection.id(), Span.current());
         Metadata headers = new Metadata();
         headers.put(AUTHORIZATION, "Bearer " + jwt.getRawToken());
         StreamObserver<Position> report =
@@ -63,6 +69,10 @@ public class CourierSocket {
         if (report != null) {
             report.onCompleted();
         }
+        Span upgrade = upgrades.remove(connection.id());
+        if (upgrade != null) {
+            upgrade.end();
+        }
     }
 
     private final class Acks implements StreamObserver<Ack> {
@@ -80,14 +90,19 @@ public class CourierSocket {
 
         @Override
         public void onError(Throwable error) {
-            reports.remove(connection.id());
-            connection.close().subscribe().with(closed -> {}, failed -> {});
+            end();
         }
 
         @Override
         public void onCompleted() {
+            end();
+        }
+
+        private void end() {
             reports.remove(connection.id());
-            connection.close().subscribe().with(closed -> {}, failed -> {});
+            if (!connection.isClosed()) {
+                connection.close().subscribe().with(closed -> {}, failed -> {});
+            }
         }
     }
 }
