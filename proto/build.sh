@@ -27,6 +27,12 @@ protoc -I . \
   --go-grpc_out=services/eta/routing --go-grpc_opt=paths=source_relative \
   proto/routing.proto
 
+echo "courier-location (go)"
+protoc -I . \
+  --go_out=services/courier-location --go_opt=paths=source_relative \
+  --go-grpc_out=services/courier-location --go-grpc_opt=paths=source_relative \
+  proto/courier_location.proto
+
 echo "auth (go)"
 protoc -I . \
   --go_out=services/auth --go_opt=paths=source_relative \
@@ -44,7 +50,7 @@ python -m grpc_tools.protoc -I proto \
   --python_out=services/order-tracking \
   --pyi_out=services/order-tracking \
   --grpc_python_out=services/order-tracking \
-  proto/geocoding.proto proto/eta.proto
+  proto/geocoding.proto proto/eta.proto proto/courier_location.proto
 
 echo "address (proto copy)"
 mkdir -p services/address/src/main/proto
@@ -57,3 +63,7 @@ cp proto/order_state.proto services/order-state/src/main/proto/order_state.proto
 echo "order (proto copy)"
 mkdir -p services/order/src/main/proto
 cp proto/order_state.proto services/order/src/main/proto/order_state.proto
+
+echo "courier-gateway (proto copy)"
+mkdir -p services/courier-gateway/src/main/proto
+cp proto/courier_location.proto services/courier-gateway/src/main/proto/courier_location.proto

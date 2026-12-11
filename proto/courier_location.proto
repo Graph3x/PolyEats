@@ -1,0 +1,23 @@
+syntax = "proto3";
+
+package courierlocation;
+
+option go_package = "courier-location/proto";
+option java_package = "com.polyeats.courierlocation";
+option java_multiple_files = true;
+
+service CourierLocation {
+  rpc Report(stream Position) returns (stream Ack);
+  rpc Watch(WatchRequest) returns (stream Position);
+}
+
+message Position {
+  double lat = 1;
+  double lon = 2;
+}
+
+message Ack {}
+
+message WatchRequest {
+  string courier_id = 1;
+}
