@@ -136,6 +136,43 @@ services:
     networks:
       - polyeats
 
+  courier-location-valkey:
+    image: valkey/valkey:9.1
+    command: ["valkey-server", "--requirepass", "courier-location"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "--no-auth-warning", "-a", "courier-location", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - polyeats
+
+  courier-location:
+    build: ./services/courier-location
+    depends_on:
+      courier-location-valkey:
+        condition: service_healthy
+    environment:
+      <<: [*otel, *jwks]
+      OTEL_SERVICE_NAME: courier-location
+      VALKEY_ADDR: courier-location-valkey:6379
+      VALKEY_PASSWORD: courier-location
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
+  courier-gateway:
+    build: ./services/courier-gateway
+    environment:
+      <<: [*otel, *jwks]
+      OTEL_SERVICE_NAME: courier-gateway
+      COURIER_LOCATION_HOST: courier-location
+    ports:
+      - "127.0.0.1:8005:8080" # WebSocket
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
   order-tracking:
     build: ./services/order-tracking
     depends_on:
@@ -146,6 +183,7 @@ services:
       OTEL_SERVICE_NAME: order-tracking
       GEOCODING_ADDR: geocoding:9090
       ETA_ADDR: eta:9090
+      COURIER_LOCATION_ADDR: courier-location:9090
     healthcheck: *healthcheck
     networks:
       - polyeats
