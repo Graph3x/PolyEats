@@ -51,6 +51,28 @@
       "delivery": null
     },
     {
+      "id": "courier-gateway",
+      "kind": "service",
+      "language": "java",
+      "stack": "quarkus",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "courier-location",
+      "kind": "service",
+      "language": "go",
+      "stack": "grpc-go",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
       "id": "courier-profile",
       "kind": "service",
       "language": "java",
@@ -96,6 +118,17 @@
     },
     {
       "id": "db:cart",
+      "kind": "datastore",
+      "language": null,
+      "stack": "valkey",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "db:courier-location",
       "kind": "datastore",
       "language": null,
       "stack": "valkey",
@@ -1081,6 +1114,94 @@
       "observed": false
     },
     {
+      "id": "courier-gateway.auth.997ab8",
+      "caller": "courier-gateway",
+      "caller_endpoint": null,
+      "callee": "auth",
+      "callee_endpoint": "GET /.well-known/jwks.json",
+      "type": "rest",
+      "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-gateway.courier-location.6e43b4",
+      "caller": "courier-gateway",
+      "caller_endpoint": "WS /couriers/ws",
+      "callee": "courier-location",
+      "callee_endpoint": "CourierLocation/Report",
+      "type": "grpc-stream",
+      "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-location.auth.997ab8",
+      "caller": "courier-location",
+      "caller_endpoint": null,
+      "callee": "auth",
+      "callee_endpoint": "GET /.well-known/jwks.json",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "env-var-config",
+        "object-state"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-location.db:courier-location.963575",
+      "caller": "courier-location",
+      "caller_endpoint": "CourierLocation/Watch",
+      "callee": "db:courier-location",
+      "callee_endpoint": null,
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-location.db:courier-location.9d71fa",
+      "caller": "courier-location",
+      "caller_endpoint": "CourierLocation/Report",
+      "callee": "db:courier-location",
+      "callee_endpoint": null,
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "courier-profile.auth.997ab8",
       "caller": "courier-profile",
       "caller_endpoint": null,
@@ -1364,6 +1485,25 @@
         "type": "pattern",
         "syntax": "amqp-topic",
         "expression": "order.*"
+      },
+      "role": "primary",
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:events.dest:rabbitmq:order-tracking.d380c5",
+      "caller": "dest:rabbitmq:events",
+      "caller_endpoint": null,
+      "callee": "dest:rabbitmq:order-tracking",
+      "callee_endpoint": null,
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": {
+        "type": "exact",
+        "expression": "courier.assigned"
       },
       "role": "primary",
       "derived_from": null,
@@ -1659,6 +1799,22 @@
       "observed": false
     },
     {
+      "id": "dest:rabbitmq:order-tracking.order-tracking.2b4ec5",
+      "caller": "dest:rabbitmq:order-tracking",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": "on:courier.assigned",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "dest:rabbitmq:order-tracking.order-tracking.796ae6",
       "caller": "dest:rabbitmq:order-tracking",
       "caller_endpoint": null,
@@ -1821,6 +1977,26 @@
       "derived_from": [
         "dest:rabbitmq:events.dest:rabbitmq:order-state.2e6776",
         "dest:rabbitmq:order-state.order-state.2b4ec5",
+        "dispatch.dest:rabbitmq:events.38ee52"
+      ],
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dispatch.order-tracking.de2d1a",
+      "caller": "dispatch",
+      "caller_endpoint": null,
+      "callee": "order-tracking",
+      "callee_endpoint": null,
+      "type": "async-derived",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": [
+        "dest:rabbitmq:events.dest:rabbitmq:order-tracking.d380c5",
+        "dest:rabbitmq:order-tracking.order-tracking.2b4ec5",
         "dispatch.dest:rabbitmq:events.38ee52"
       ],
       "static": true,
@@ -3899,6 +4075,24 @@
       "callee": "auth",
       "callee_endpoint": "GET /.well-known/jwks.json",
       "type": "rest",
+      "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "order-tracking.courier-location.66da99",
+      "caller": "order-tracking",
+      "caller_endpoint": "GET /tracking/{order_id}",
+      "callee": "courier-location",
+      "callee_endpoint": "CourierLocation/Watch",
+      "type": "grpc-stream",
       "pattern": [
         "env-var-config"
       ],
