@@ -78,6 +78,8 @@ jobs:
         with:
           python-version: "3.12"
 
+      - run: pip install -r requirements.txt
+
       - name: start the containers
         run: docker compose up -d --build --wait --wait-timeout 300
 

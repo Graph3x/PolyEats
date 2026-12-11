@@ -6,7 +6,11 @@ import urllib.request
 import uuid
 from datetime import datetime, timezone
 
+from websockets.exceptions import ConnectionClosed, InvalidHandshake
+from websockets.sync.client import connect
+
 GATEWAY = "http://localhost:8004"
+COURIER_GATEWAY = "ws://localhost:8005/couriers/ws"
 
 CUSTOMER = {
     "email": f"customer-{uuid.uuid4().hex[:8]}@polyeats.test",
@@ -22,6 +26,10 @@ SEED_ADDRESS = {
     "city": "Krecovice",
     "postalCode": "25756",
 }
+
+# Gazetteer points (Hlavni 7, Skolni 6, 4, 2); the restaurant and the customer share Skolni 2.
+TO_RESTAURANT = [(49.7151, 14.4635), (49.7176, 14.4670)]
+TO_CUSTOMER = [(49.7175, 14.4665), (49.7175, 14.4660)]
 
 failures = []
 
@@ -302,6 +310,31 @@ def await_status(order_id, status, token):
     return None
 
 
+def await_location(order_id, building, token):
+    tracking = f"{GATEWAY}/order-tracking/tracking/{order_id}"
+    for _ in range(20):
+        found = call("GET", tracking, token=token)
+        location = found and found["courierLocation"]
+        if location and location["buildingNumber"] == building:
+            return True
+        time.sleep(0.5)
+    failures.append(f"{order_id} never showed the courier at {building}")
+    return False
+
+
+def drive(courier, route):
+    for lat, lon in route:
+        courier.send(json.dumps({"lat": lat, "lon": lon}))
+        try:
+            courier.recv(timeout=5)
+        except (TimeoutError, ConnectionClosed) as error:
+            print(f"  {'WS':6} {COURIER_GATEWAY:52} {error!r}")
+            failures.append(f"courier position {lat},{lon} not acknowledged")
+            return False
+        print(f"  {'WS':6} {COURIER_GATEWAY:52} ack {lat},{lon}")
+    return True
+
+
 def await_cancelled(feed, order_id, reason, token):
     cancelled = await_entry(feed, "order.cancelled", order_id, token)
     if cancelled and cancelled.get("reason") != reason:
@@ -316,17 +349,35 @@ def report(order_id, fact, token, expect=202):
 def fulfil(order_id, feed, token):
     pickup_at = datetime.now(timezone.utc).isoformat()
     steps = [
-        ({"type": "accepted", "pickupAt": pickup_at}, ["order.accepted"]),
-        ({"type": "ready"}, ["order.ready", "courier.assigned"]),
-        ({"type": "picked_up"}, ["order.picked_up"]),
-        ({"type": "delivered"}, ["order.delivered"]),
+        ({"type": "accepted", "pickupAt": pickup_at}, ["order.accepted"], None),
+        ({"type": "ready"}, ["order.ready", "courier.assigned"], (TO_RESTAURANT, "6")),
+        ({"type": "picked_up"}, ["order.picked_up"], (TO_CUSTOMER, "2")),
+        ({"type": "delivered"}, ["order.delivered"], None),
     ]
-    for fact, keys in steps:
-        report(order_id, fact, token)
-        if not all(await_entry(feed, key, order_id, token) for key in keys):
-            return
-        if not await_status(order_id, fact["type"], token):
-            return
+    authorization = {"Authorization": f"Bearer {token}"}
+    try:
+        courier = connect(
+            COURIER_GATEWAY, additional_headers=authorization, open_timeout=5
+        )
+    except (OSError, InvalidHandshake) as error:
+        print(f"  {'WS':6} {COURIER_GATEWAY:52} {error!r}")
+        failures.append("courier could not connect")
+        return
+    print(f"  {'WS':6} {COURIER_GATEWAY:52} connected")
+
+    with courier:
+        for fact, keys, leg in steps:
+            report(order_id, fact, token)
+            if not all(await_entry(feed, key, order_id, token) for key in keys):
+                return
+            if not await_status(order_id, fact["type"], token):
+                return
+            if leg:
+                route, building = leg
+                if not drive(courier, route):
+                    return
+                if not await_location(order_id, building, token):
+                    return
 
 
 def order():
