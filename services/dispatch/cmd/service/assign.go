@@ -13,8 +13,8 @@ ON CONFLICT (order_id) DO UPDATE SET courier_id = assignments.courier_id
 RETURNING courier_id`
 
 type acceptedEvent struct {
-	OrderID      string `json:"order_id"`
-	RestaurantID string `json:"restaurant_id"`
+	OrderID   string `json:"order_id"`
+	AccountID string `json:"account_id"`
 }
 
 type assignedEvent struct {
@@ -25,13 +25,13 @@ type assignedEvent struct {
 func assigner(db *sql.DB, b *broker) handler {
 	return func(ctx context.Context, body []byte) error {
 		var accepted acceptedEvent
-		if err := json.Unmarshal(body, &accepted); err != nil || accepted.OrderID == "" || accepted.RestaurantID == "" {
+		if err := json.Unmarshal(body, &accepted); err != nil || accepted.OrderID == "" || accepted.AccountID == "" {
 			return fmt.Errorf("%w: malformed body", errDropped)
 		}
 
-		// Until courier-availability exists, every restaurant delivers its own orders.
+		// Until courier-availability exists, the customer delivers their own order, so the workload's one account can play the courier.
 		assigned := assignedEvent{OrderID: accepted.OrderID}
-		err := db.QueryRowContext(ctx, assignSQL, accepted.OrderID, accepted.RestaurantID).Scan(&assigned.CourierID)
+		err := db.QueryRowContext(ctx, assignSQL, accepted.OrderID, accepted.AccountID).Scan(&assigned.CourierID)
 		if err != nil {
 			return err
 		}
