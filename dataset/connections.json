@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.2.2",
+  "schema_version": "1.2.3",
   "dataset_version": null,
   "timestamp": null,
   "source": null,
@@ -44,6 +44,17 @@
       "kind": "service",
       "language": "python",
       "stack": "fastapi",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "courier-availability",
+      "kind": "service",
+      "language": "python",
+      "stack": "grpcio",
       "broker": null,
       "native_kind": null,
       "native_name": null,
@@ -118,6 +129,17 @@
     },
     {
       "id": "db:cart",
+      "kind": "datastore",
+      "language": null,
+      "stack": "valkey",
+      "broker": null,
+      "native_kind": null,
+      "native_name": null,
+      "routing": null,
+      "delivery": null
+    },
+    {
+      "id": "db:courier-availability",
       "kind": "datastore",
       "language": null,
       "stack": "valkey",
@@ -1114,6 +1136,96 @@
       "observed": false
     },
     {
+      "id": "courier-availability.address.9d292e",
+      "caller": "courier-availability",
+      "caller_endpoint": "CourierAvailability/Available",
+      "callee": "address",
+      "callee_endpoint": "GET /addresses",
+      "type": "rest",
+      "pattern": [
+        "env-var-config",
+        "string-concatenation"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-availability.auth.997ab8",
+      "caller": "courier-availability",
+      "caller_endpoint": null,
+      "callee": "auth",
+      "callee_endpoint": "GET /.well-known/jwks.json",
+      "type": "rest",
+      "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-availability.courier-location.1012e7",
+      "caller": "courier-availability",
+      "caller_endpoint": "CourierAvailability/Available",
+      "callee": "courier-location",
+      "callee_endpoint": "CourierLocation/Nearby",
+      "type": "grpc",
+      "pattern": [
+        "env-var-config"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-availability.courier-profile.f56acd",
+      "caller": "courier-availability",
+      "caller_endpoint": "CourierAvailability/Available",
+      "callee": "courier-profile",
+      "callee_endpoint": "GET /couriers/{id}",
+      "type": "rest",
+      "pattern": [
+        "env-var-config",
+        "string-concatenation"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-availability.db:courier-availability.f31a65",
+      "caller": "courier-availability",
+      "caller_endpoint": "CourierAvailability/Available",
+      "callee": "db:courier-availability",
+      "callee_endpoint": null,
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "courier-gateway.auth.997ab8",
       "caller": "courier-gateway",
       "caller_endpoint": null,
@@ -1189,6 +1301,22 @@
       "id": "courier-location.db:courier-location.9d71fa",
       "caller": "courier-location",
       "caller_endpoint": "CourierLocation/Report",
+      "callee": "db:courier-location",
+      "callee_endpoint": null,
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "courier-location.db:courier-location.c34cda",
+      "caller": "courier-location",
+      "caller_endpoint": "CourierLocation/Nearby",
       "callee": "db:courier-location",
       "callee_endpoint": null,
       "type": "query",
@@ -1338,6 +1466,22 @@
       "observed": false
     },
     {
+      "id": "dest:rabbitmq:dispatch.dispatch.0561e3",
+      "caller": "dest:rabbitmq:dispatch",
+      "caller_endpoint": null,
+      "callee": "dispatch",
+      "callee_endpoint": "on:order.cancelled",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "dest:rabbitmq:dispatch.dispatch.e71e03",
       "caller": "dest:rabbitmq:dispatch",
       "caller_endpoint": null,
@@ -1349,6 +1493,60 @@
       "headers": null,
       "selector": null,
       "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:dispatch.dispatch.ef16b3",
+      "caller": "dest:rabbitmq:dispatch",
+      "caller_endpoint": null,
+      "callee": "dispatch",
+      "callee_endpoint": "on:order.delivered",
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:events.dest:rabbitmq:dispatch.b46fc0",
+      "caller": "dest:rabbitmq:events",
+      "caller_endpoint": null,
+      "callee": "dest:rabbitmq:dispatch",
+      "callee_endpoint": null,
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": {
+        "type": "exact",
+        "expression": "order.delivered"
+      },
+      "role": "primary",
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dest:rabbitmq:events.dest:rabbitmq:dispatch.e1c98d",
+      "caller": "dest:rabbitmq:events",
+      "caller_endpoint": null,
+      "callee": "dest:rabbitmq:dispatch",
+      "callee_endpoint": null,
+      "type": "async",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": {
+        "type": "exact",
+        "expression": "order.cancelled"
+      },
+      "role": "primary",
       "derived_from": null,
       "static": true,
       "observed": false
@@ -1911,9 +2109,80 @@
       "observed": false
     },
     {
+      "id": "dispatch.auth.4df686",
+      "caller": "dispatch",
+      "caller_endpoint": null,
+      "callee": "auth",
+      "callee_endpoint": "Auth/ServiceToken",
+      "type": "grpc",
+      "pattern": [
+        "client-wrapper",
+        "env-var-config",
+        "object-state"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dispatch.courier-availability.592250",
+      "caller": "dispatch",
+      "caller_endpoint": "on:order.accepted",
+      "callee": "courier-availability",
+      "callee_endpoint": "CourierAvailability/Available",
+      "type": "grpc",
+      "pattern": [
+        "env-var-config",
+        "object-state"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dispatch.db:dispatch.4d9ac2",
+      "caller": "dispatch",
+      "caller_endpoint": "on:order.delivered",
+      "callee": "db:dispatch",
+      "callee_endpoint": "assignments",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "dispatch.db:dispatch.aae0c5",
       "caller": "dispatch",
       "caller_endpoint": "on:order.accepted",
+      "callee": "db:dispatch",
+      "callee_endpoint": "assignments",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dispatch.db:dispatch.ebd904",
+      "caller": "dispatch",
+      "caller_endpoint": "on:order.cancelled",
       "callee": "db:dispatch",
       "callee_endpoint": "assignments",
       "type": "query",
@@ -1999,6 +2268,25 @@
         "dest:rabbitmq:order-tracking.order-tracking.2b4ec5",
         "dispatch.dest:rabbitmq:events.38ee52"
       ],
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": "dispatch.routing.cfc7eb",
+      "caller": "dispatch",
+      "caller_endpoint": "on:order.accepted",
+      "callee": "routing",
+      "callee_endpoint": "Routing/Route",
+      "type": "grpc",
+      "pattern": [
+        "env-var-config",
+        "object-state"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
       "static": true,
       "observed": false
     },
@@ -3972,8 +4260,16 @@
       "selector": null,
       "role": null,
       "derived_from": [
+        "dest:rabbitmq:dispatch.dispatch.0561e3",
         "dest:rabbitmq:dispatch.dispatch.e71e03",
+        "dest:rabbitmq:dispatch.dispatch.ef16b3",
+        "dest:rabbitmq:events.dest:rabbitmq:dispatch.b46fc0",
+        "dest:rabbitmq:events.dest:rabbitmq:dispatch.e1c98d",
         "dest:rabbitmq:events.dest:rabbitmq:dispatch.f53f70",
+        "order-state.dest:rabbitmq:events.166a11",
+        "order-state.dest:rabbitmq:events.1c5ed9",
+        "order-state.dest:rabbitmq:events.2617ff",
+        "order-state.dest:rabbitmq:events.8e0da2",
         "order-state.dest:rabbitmq:events.d9ad06"
       ],
       "static": true,

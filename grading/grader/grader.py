@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-VERSION = "1.2.2"
+VERSION = "1.2.3"
 
 
 class SchemaException(Exception):

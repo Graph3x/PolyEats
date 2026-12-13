@@ -1,4 +1,4 @@
-# PolyEats - dataset schema version 1.2.2
+# PolyEats - dataset schema version 1.2.3
 
 Specification for the published dataset: file layout, node/edge schema, enums, and serialization rules.
 
@@ -37,7 +37,7 @@ Specification for the published dataset: file layout, node/edge schema, enums, a
 
 **Derived edges.** There is always at most a single async-derived edge between two services in each direction - no matter how many different async edges it could be derived from. Its endpoints are null, `derived_from` lists the async edges connecting the two services, and it is `static` / `observed` when at least one publish → route → deliver chain between them is.
 
-**Service-wide edges.** Some calls are made by service-wide machinery (a middleware, an interceptor or the framework) rather than by a handler, and any of the service's endpoints can trigger them. These edges carry `caller_endpoint: null`, so a service has at most one such edge per callee endpoint. Currently this covers JWKS key fetches (`GET /.well-known/jwks.json` on `auth`).
+**Service-wide edges.** Some calls are made by service-wide machinery (a middleware, an interceptor or the framework) rather than by a handler, and any of the service's endpoints can trigger them. These edges carry `caller_endpoint: null`, so a service has at most one such edge per callee endpoint. Currently this covers JWKS key fetches (`GET /.well-known/jwks.json` on `auth`) and service-token fetches (`Auth/ServiceToken` on `auth`).
 
 ---
 
