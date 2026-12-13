@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log"
 	"net/http"
 
@@ -17,6 +18,8 @@ const (
 	eventsExchange = "events"
 	queueName      = "dispatch"
 	acceptedKey    = "order.accepted"
+	deliveredKey   = "order.delivered"
+	cancelledKey   = "order.cancelled"
 	assignedKey    = "courier.assigned"
 	prefetch       = 10
 	deliveryLimit  = 5
@@ -99,9 +102,6 @@ func (b *broker) declare() error {
 	if _, err = b.consumer.QueueDeclare(queueName, durable, !autoDelete, !exclusive, !noWait, arguments); err != nil {
 		return err
 	}
-	if err = b.consumer.QueueBind(queueName, acceptedKey, eventsExchange, !noWait, nil); err != nil {
-		return err
-	}
 	return b.consumer.Qos(prefetch, 0, !global)
 }
 
@@ -113,14 +113,19 @@ func (b *broker) health(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
-func (b *broker) consume(handle handler) error {
+func (b *broker) consume(handlers map[string]handler) error {
+	for key := range handlers {
+		if err := b.consumer.QueueBind(queueName, key, eventsExchange, !noWait, nil); err != nil {
+			return err
+		}
+	}
 	deliveries, err := b.consumer.Consume(queueName, "", !autoAck, !exclusive, !noLocal, !noWait, nil)
 	if err != nil {
 		return err
 	}
 	go func() {
 		for delivery := range deliveries {
-			b.deliver(delivery, handle)
+			b.deliver(delivery, handlers[delivery.RoutingKey])
 		}
 	}()
 	return nil
@@ -139,7 +144,10 @@ func (b *broker) deliver(delivery amqp.Delivery, handle handler) {
 		))
 	defer span.End()
 
-	err := handle(ctx, delivery.Body)
+	err := fmt.Errorf("%w: unbound routing key", errDropped)
+	if handle != nil {
+		err = handle(ctx, delivery.Body)
+	}
 	switch {
 	case err == nil:
 		err = delivery.Ack(!multiple)

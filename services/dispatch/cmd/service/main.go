@@ -75,7 +75,12 @@ func main() {
 	if err != nil {
 		log.Fatalf("broker: %v", err)
 	}
-	if err := b.consume(assigner(db, b, deps)); err != nil {
+	handlers := map[string]handler{
+		acceptedKey:  assigner(db, b, deps),
+		deliveredKey: closer(db),
+		cancelledKey: closer(db),
+	}
+	if err := b.consume(handlers); err != nil {
 		log.Fatalf("consume: %v", err)
 	}
 
