@@ -47,9 +47,11 @@ func main() {
 		log.Fatalf("grpc listen: %v", err)
 	}
 
+	verifier := newVerifier(os.Getenv("JWKS_URL"))
 	grpcServer := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.StreamInterceptor(newVerifier(os.Getenv("JWKS_URL")).streamInterceptor))
+		grpc.UnaryInterceptor(verifier.unaryInterceptor),
+		grpc.StreamInterceptor(verifier.streamInterceptor))
 	pb.RegisterCourierLocationServer(grpcServer, &locationServer{store: store, fanout: newFanout()})
 
 	mux := http.NewServeMux()

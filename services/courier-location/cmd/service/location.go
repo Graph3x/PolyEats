@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"io"
+	"log"
 	"time"
 
 	pb "courier-location/proto"
@@ -13,7 +15,10 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-const positionTTL = 5 * time.Minute
+const (
+	positionTTL = 5 * time.Minute
+	couriersKey = "couriers"
+)
 
 type locationServer struct {
 	pb.UnimplementedCourierLocationServer
@@ -31,6 +36,12 @@ func (s *locationServer) Report(stream pb.CourierLocation_ReportServer) error {
 	if c == nil || c.Subject == "" {
 		return status.Error(codes.Unauthenticated, "token has no subject")
 	}
+	defer func() {
+		remove := s.store.B().Zrem().Key(couriersKey).Member(c.Subject).Build()
+		if err := s.store.Do(context.WithoutCancel(ctx), remove).Error(); err != nil {
+			log.Printf("remove %s from %s: %v", c.Subject, couriersKey, err)
+		}
+	}()
 
 	for {
 		p, err := stream.Recv()
@@ -47,6 +58,10 @@ func (s *locationServer) Report(stream pb.CourierLocation_ReportServer) error {
 		}
 		set := s.store.B().Set().Key(positionKey(c.Subject)).Value(valkey.BinaryString(encoded)).Ex(positionTTL).Build()
 		if err := s.store.Do(ctx, set).Error(); err != nil {
+			return status.Error(codes.Unavailable, "store unavailable")
+		}
+		add := s.store.B().Geoadd().Key(couriersKey).LongitudeLatitudeMember().LongitudeLatitudeMember(p.GetLon(), p.GetLat(), c.Subject).Build()
+		if err := s.store.Do(ctx, add).Error(); err != nil {
 			return status.Error(codes.Unavailable, "store unavailable")
 		}
 		s.fanout.publish(c.Subject, p)
@@ -93,4 +108,46 @@ func (s *locationServer) Watch(req *pb.WatchRequest, stream pb.CourierLocation_W
 			}
 		}
 	}
+}
+
+func (s *locationServer) Nearby(ctx context.Context, req *pb.NearbyRequest) (*pb.NearbyResponse, error) {
+	center := req.GetCenter()
+	if center == nil || req.GetRadiusM() <= 0 {
+		return nil, status.Error(codes.InvalidArgument, "center and a positive radius_m are required")
+	}
+
+	search := s.store.B().Geosearch().Key(couriersKey).Fromlonlat(center.GetLon(), center.GetLat()).Byradius(req.GetRadiusM()).M().Asc().Build()
+	ids, err := s.store.Do(ctx, search).AsStrSlice()
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, "store unavailable")
+	}
+	response := &pb.NearbyResponse{}
+	if len(ids) == 0 {
+		return response, nil
+	}
+
+	keys := make([]string, len(ids))
+	for i, id := range ids {
+		keys[i] = positionKey(id)
+	}
+	// A courier whose position expired is gone even if its Report stream never ended cleanly.
+	positions, err := s.store.Do(ctx, s.store.B().Mget().Key(keys...).Build()).ToArray()
+	if err != nil {
+		return nil, status.Error(codes.Unavailable, "store unavailable")
+	}
+	for i, stored := range positions {
+		encoded, err := stored.AsBytes()
+		if valkey.IsValkeyNil(err) {
+			continue
+		}
+		if err != nil {
+			return nil, status.Error(codes.Unavailable, "store unavailable")
+		}
+		p := &pb.Position{}
+		if err := proto.Unmarshal(encoded, p); err != nil {
+			return nil, status.Error(codes.Internal, "decode position")
+		}
+		response.Couriers = append(response.Couriers, &pb.NearbyCourier{CourierId: ids[i], Position: p})
+	}
+	return response, nil
 }

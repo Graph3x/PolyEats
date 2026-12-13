@@ -78,20 +78,35 @@ func (s *verifiedStream) Context() context.Context {
 	return s.ctx
 }
 
+func (v *verifier) unaryInterceptor(ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	ctx, err := v.authenticate(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return handler(ctx, req)
+}
+
 func (v *verifier) streamInterceptor(srv any, ss grpc.ServerStream, _ *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
-	ctx := ss.Context()
+	ctx, err := v.authenticate(ss.Context())
+	if err != nil {
+		return err
+	}
+	return handler(srv, &verifiedStream{ServerStream: ss, ctx: ctx})
+}
+
+func (v *verifier) authenticate(ctx context.Context) (context.Context, error) {
 	var authorization string
 	if values := metadata.ValueFromIncomingContext(ctx, "authorization"); len(values) > 0 {
 		authorization = values[0]
 	}
 	c, err := v.verify(ctx, authorization)
 	if errors.Is(err, errJWKSUnavailable) {
-		return status.Error(codes.Unavailable, "jwks unavailable")
+		return nil, status.Error(codes.Unavailable, "jwks unavailable")
 	}
 	if err != nil {
-		return status.Error(codes.Unauthenticated, "invalid token")
+		return nil, status.Error(codes.Unauthenticated, "invalid token")
 	}
-	return handler(srv, &verifiedStream{ServerStream: ss, ctx: context.WithValue(ctx, claimsKey{}, c)})
+	return context.WithValue(ctx, claimsKey{}, c), nil
 }
 
 func (v *verifier) verify(ctx context.Context, authorization string) (*claims, error) {
