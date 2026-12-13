@@ -9,6 +9,7 @@ option java_multiple_files = true;
 service CourierLocation {
   rpc Report(stream Position) returns (stream Ack);
   rpc Watch(WatchRequest) returns (stream Position);
+  rpc Nearby(NearbyRequest) returns (NearbyResponse);
 }
 
 message Position {
@@ -20,4 +21,18 @@ message Ack {}
 
 message WatchRequest {
   string courier_id = 1;
+}
+
+message NearbyRequest {
+  Position center = 1;
+  double radius_m = 2;
+}
+
+message NearbyCourier {
+  string courier_id = 1;
+  Position position = 2;
+}
+
+message NearbyResponse {
+  repeated NearbyCourier couriers = 1;
 }

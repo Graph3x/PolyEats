@@ -45,12 +45,33 @@ protoc -I . \
   --go-grpc_out=services/gateway --go-grpc_opt=paths=source_relative \
   proto/auth.proto
 
+echo "dispatch (go)"
+protoc -I . \
+  --go_out=services/dispatch/auth --go_opt=paths=source_relative \
+  --go-grpc_out=services/dispatch/auth --go-grpc_opt=paths=source_relative \
+  proto/auth.proto
+protoc -I . \
+  --go_out=services/dispatch/routing --go_opt=paths=source_relative \
+  --go-grpc_out=services/dispatch/routing --go-grpc_opt=paths=source_relative \
+  proto/routing.proto
+protoc -I . \
+  --go_out=services/dispatch/courier-availability --go_opt=paths=source_relative \
+  --go-grpc_out=services/dispatch/courier-availability --go-grpc_opt=paths=source_relative \
+  proto/courier_availability.proto
+
 echo "order-tracking (python)"
 python -m grpc_tools.protoc -I proto \
   --python_out=services/order-tracking \
   --pyi_out=services/order-tracking \
   --grpc_python_out=services/order-tracking \
   proto/geocoding.proto proto/eta.proto proto/courier_location.proto
+
+echo "courier-availability (python)"
+python -m grpc_tools.protoc -I proto \
+  --python_out=services/courier-availability \
+  --pyi_out=services/courier-availability \
+  --grpc_python_out=services/courier-availability \
+  proto/courier_availability.proto proto/courier_location.proto
 
 echo "address (proto copy)"
 mkdir -p services/address/src/main/proto

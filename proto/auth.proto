@@ -10,6 +10,7 @@ service Auth {
   rpc Login(LoginRequest) returns (TokenPair);
   rpc Refresh(RefreshRequest) returns (TokenPair);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
+  rpc ServiceToken(ServiceTokenRequest) returns (ServiceTokenResponse);
 }
 
 message TokenPair {
@@ -32,3 +33,13 @@ message LogoutRequest {
 }
 
 message LogoutResponse {}
+
+message ServiceTokenRequest {
+  string client_id = 1;
+  string client_secret = 2;
+}
+
+message ServiceTokenResponse {
+  string access_token = 1;
+  int32 expires_in = 2;
+}

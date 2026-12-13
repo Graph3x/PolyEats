@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package courieravailability;
+
+option go_package = "courier-availability/proto";
+option java_package = "com.polyeats.courieravailability";
+option java_multiple_files = true;
+
+service CourierAvailability {
+  rpc Available(AvailableRequest) returns (AvailableResponse);
+}
+
+message Position {
+  double lat = 1;
+  double lon = 2;
+}
+
+message AvailableRequest {
+  string restaurant_id = 1;
+}
+
+message AvailableCourier {
+  string courier_id = 1;
+  Position position = 2;
+}
+
+message AvailableResponse {
+  repeated AvailableCourier couriers = 1;
+}
