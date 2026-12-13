@@ -3,7 +3,9 @@ package main
 import (
 	"context"
 	"crypto/rand"
+	"crypto/subtle"
 	"errors"
+	"fmt"
 	"log"
 	"net"
 	"net/http"
@@ -30,6 +32,7 @@ type authServer struct {
 	store      valkey.Client
 	account    *http.Client
 	accountURL string
+	clients    map[string]string
 }
 
 var errUnauthenticated = status.Error(codes.Unauthenticated, "invalid credentials or token")
@@ -105,6 +108,18 @@ func (s *authServer) Logout(ctx context.Context, req *pb.LogoutRequest) (*pb.Log
 	return &pb.LogoutResponse{}, nil
 }
 
+func (s *authServer) ServiceToken(_ context.Context, req *pb.ServiceTokenRequest) (*pb.ServiceTokenResponse, error) {
+	hash, ok := s.clients[req.ClientId]
+	if !ok || subtle.ConstantTimeCompare([]byte(hash), []byte(hashSecret(req.ClientSecret))) != 1 {
+		return nil, errUnauthenticated
+	}
+	access, err := s.keys.issueAccessToken(req.ClientId, "service")
+	if err != nil {
+		return nil, status.Error(codes.Internal, "sign access token")
+	}
+	return &pb.ServiceTokenResponse{AccessToken: access, ExpiresIn: int32(accessTokenTTL.Seconds())}, nil
+}
+
 func (s *authServer) revoke(ctx context.Context, familyID string) error {
 	if err := s.deleteSession(ctx, familyID); err != nil {
 		return unavailable(err)
@@ -122,6 +137,18 @@ func (s *authServer) tokenPair(accountID, role, familyID, secret string) (*pb.To
 		RefreshToken: familyID + "." + secret,
 		ExpiresIn:    int32(accessTokenTTL.Seconds()),
 	}, nil
+}
+
+func parseClients(value string) (map[string]string, error) {
+	clients := map[string]string{}
+	for entry := range strings.SplitSeq(value, ",") {
+		id, secret, ok := strings.Cut(entry, ":")
+		if !ok || id == "" || secret == "" {
+			return nil, fmt.Errorf("malformed client %q", entry)
+		}
+		clients[id] = hashSecret(secret)
+	}
+	return clients, nil
 }
 
 func healthHandler(w http.ResponseWriter, r *http.Request) {
@@ -152,6 +179,10 @@ func main() {
 	if err != nil {
 		log.Fatalf("build jwks: %v", err)
 	}
+	clients, err := parseClients(os.Getenv("SERVICE_CLIENTS"))
+	if err != nil {
+		log.Fatalf("service clients: %v", err)
+	}
 
 	store, err := valkeyotel.NewClient(valkey.ClientOption{
 		InitAddress: []string{os.Getenv("VALKEY_ADDR")},
@@ -178,6 +209,7 @@ func main() {
 		store:      store,
 		account:    account,
 		accountURL: os.Getenv("ACCOUNT_URL"),
+		clients:    clients,
 	})
 
 	mux := http.NewServeMux()

@@ -302,6 +302,7 @@ services:
       VALKEY_PASSWORD: auth
       ACCOUNT_URL: http://account:8080
       JWT_KEY_PATH: /keys/dev.pem
+      SERVICE_CLIENTS: dispatch:dispatch
     volumes:
       - ./services/auth/keys/dev.pem:/keys/dev.pem:ro
     healthcheck: *healthcheck
