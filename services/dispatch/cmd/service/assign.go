@@ -22,7 +22,7 @@ type assignedEvent struct {
 	CourierID string `json:"courier_id"`
 }
 
-func assigner(db *sql.DB, b *broker) handler {
+func assigner(db *sql.DB, b *broker, deps dependencies) handler {
 	return func(ctx context.Context, body []byte) error {
 		var accepted acceptedEvent
 		if err := json.Unmarshal(body, &accepted); err != nil || accepted.OrderID == "" || accepted.AccountID == "" {

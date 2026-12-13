@@ -521,6 +521,10 @@ services:
       POSTGRES_URL: postgresql://postgres:5432/dispatch
       POSTGRES_USER: dispatch
       POSTGRES_PASSWORD: dispatch
+      AUTH_ADDR: auth:9090
+      AUTH_CLIENT_SECRET: dispatch
+      ROUTING_ADDR: routing:9090
+      COURIER_AVAILABILITY_ADDR: courier-availability:9090
     healthcheck: *healthcheck
     networks:
       - polyeats
