@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	CourierLocation_Report_FullMethodName = "/courierlocation.CourierLocation/Report"
 	CourierLocation_Watch_FullMethodName  = "/courierlocation.CourierLocation/Watch"
+	CourierLocation_Nearby_FullMethodName = "/courierlocation.CourierLocation/Nearby"
 )
 
 // CourierLocationClient is the client API for CourierLocation service.
@@ -29,6 +30,7 @@ const (
 type CourierLocationClient interface {
 	Report(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[Position, Ack], error)
 	Watch(ctx context.Context, in *WatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[Position], error)
+	Nearby(ctx context.Context, in *NearbyRequest, opts ...grpc.CallOption) (*NearbyResponse, error)
 }
 
 type courierLocationClient struct {
@@ -71,12 +73,23 @@ func (c *courierLocationClient) Watch(ctx context.Context, in *WatchRequest, opt
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CourierLocation_WatchClient = grpc.ServerStreamingClient[Position]
 
+func (c *courierLocationClient) Nearby(ctx context.Context, in *NearbyRequest, opts ...grpc.CallOption) (*NearbyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NearbyResponse)
+	err := c.cc.Invoke(ctx, CourierLocation_Nearby_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CourierLocationServer is the server API for CourierLocation service.
 // All implementations must embed UnimplementedCourierLocationServer
 // for forward compatibility.
 type CourierLocationServer interface {
 	Report(grpc.BidiStreamingServer[Position, Ack]) error
 	Watch(*WatchRequest, grpc.ServerStreamingServer[Position]) error
+	Nearby(context.Context, *NearbyRequest) (*NearbyResponse, error)
 	mustEmbedUnimplementedCourierLocationServer()
 }
 
@@ -92,6 +105,9 @@ func (UnimplementedCourierLocationServer) Report(grpc.BidiStreamingServer[Positi
 }
 func (UnimplementedCourierLocationServer) Watch(*WatchRequest, grpc.ServerStreamingServer[Position]) error {
 	return status.Error(codes.Unimplemented, "method Watch not implemented")
+}
+func (UnimplementedCourierLocationServer) Nearby(context.Context, *NearbyRequest) (*NearbyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Nearby not implemented")
 }
 func (UnimplementedCourierLocationServer) mustEmbedUnimplementedCourierLocationServer() {}
 func (UnimplementedCourierLocationServer) testEmbeddedByValue()                         {}
@@ -132,13 +148,36 @@ func _CourierLocation_Watch_Handler(srv interface{}, stream grpc.ServerStream) e
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type CourierLocation_WatchServer = grpc.ServerStreamingServer[Position]
 
+func _CourierLocation_Nearby_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NearbyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CourierLocationServer).Nearby(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CourierLocation_Nearby_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CourierLocationServer).Nearby(ctx, req.(*NearbyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CourierLocation_ServiceDesc is the grpc.ServiceDesc for CourierLocation service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var CourierLocation_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "courierlocation.CourierLocation",
 	HandlerType: (*CourierLocationServer)(nil),
-	Methods:     []grpc.MethodDesc{},
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Nearby",
+			Handler:    _CourierLocation_Nearby_Handler,
+		},
+	},
 	Streams: []grpc.StreamDesc{
 		{
 			StreamName:    "Report",

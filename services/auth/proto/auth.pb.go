@@ -257,6 +257,110 @@ func (*LogoutResponse) Descriptor() ([]byte, []int) {
 	return file_proto_auth_proto_rawDescGZIP(), []int{4}
 }
 
+type ServiceTokenRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ClientId      string                 `protobuf:"bytes,1,opt,name=client_id,json=clientId,proto3" json:"client_id,omitempty"`
+	ClientSecret  string                 `protobuf:"bytes,2,opt,name=client_secret,json=clientSecret,proto3" json:"client_secret,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ServiceTokenRequest) Reset() {
+	*x = ServiceTokenRequest{}
+	mi := &file_proto_auth_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServiceTokenRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServiceTokenRequest) ProtoMessage() {}
+
+func (x *ServiceTokenRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_auth_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServiceTokenRequest.ProtoReflect.Descriptor instead.
+func (*ServiceTokenRequest) Descriptor() ([]byte, []int) {
+	return file_proto_auth_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ServiceTokenRequest) GetClientId() string {
+	if x != nil {
+		return x.ClientId
+	}
+	return ""
+}
+
+func (x *ServiceTokenRequest) GetClientSecret() string {
+	if x != nil {
+		return x.ClientSecret
+	}
+	return ""
+}
+
+type ServiceTokenResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccessToken   string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	ExpiresIn     int32                  `protobuf:"varint,2,opt,name=expires_in,json=expiresIn,proto3" json:"expires_in,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ServiceTokenResponse) Reset() {
+	*x = ServiceTokenResponse{}
+	mi := &file_proto_auth_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ServiceTokenResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ServiceTokenResponse) ProtoMessage() {}
+
+func (x *ServiceTokenResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_auth_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ServiceTokenResponse.ProtoReflect.Descriptor instead.
+func (*ServiceTokenResponse) Descriptor() ([]byte, []int) {
+	return file_proto_auth_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ServiceTokenResponse) GetAccessToken() string {
+	if x != nil {
+		return x.AccessToken
+	}
+	return ""
+}
+
+func (x *ServiceTokenResponse) GetExpiresIn() int32 {
+	if x != nil {
+		return x.ExpiresIn
+	}
+	return 0
+}
+
 var File_proto_auth_proto protoreflect.FileDescriptor
 
 const file_proto_auth_proto_rawDesc = "" +
@@ -274,11 +378,19 @@ const file_proto_auth_proto_rawDesc = "" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"4\n" +
 	"\rLogoutRequest\x12#\n" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\"\x10\n" +
-	"\x0eLogoutResponse2\x9b\x01\n" +
+	"\x0eLogoutResponse\"W\n" +
+	"\x13ServiceTokenRequest\x12\x1b\n" +
+	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12#\n" +
+	"\rclient_secret\x18\x02 \x01(\tR\fclientSecret\"X\n" +
+	"\x14ServiceTokenResponse\x12!\n" +
+	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\x12\x1d\n" +
+	"\n" +
+	"expires_in\x18\x02 \x01(\x05R\texpiresIn2\xe2\x01\n" +
 	"\x04Auth\x12,\n" +
 	"\x05Login\x12\x12.auth.LoginRequest\x1a\x0f.auth.TokenPair\x120\n" +
 	"\aRefresh\x12\x14.auth.RefreshRequest\x1a\x0f.auth.TokenPair\x123\n" +
-	"\x06Logout\x12\x13.auth.LogoutRequest\x1a\x14.auth.LogoutResponseB!\n" +
+	"\x06Logout\x12\x13.auth.LogoutRequest\x1a\x14.auth.LogoutResponse\x12E\n" +
+	"\fServiceToken\x12\x19.auth.ServiceTokenRequest\x1a\x1a.auth.ServiceTokenResponseB!\n" +
 	"\x11com.polyeats.authP\x01Z\n" +
 	"auth/protob\x06proto3"
 
@@ -294,23 +406,27 @@ func file_proto_auth_proto_rawDescGZIP() []byte {
 	return file_proto_auth_proto_rawDescData
 }
 
-var file_proto_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_proto_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_proto_auth_proto_goTypes = []any{
-	(*TokenPair)(nil),      // 0: auth.TokenPair
-	(*LoginRequest)(nil),   // 1: auth.LoginRequest
-	(*RefreshRequest)(nil), // 2: auth.RefreshRequest
-	(*LogoutRequest)(nil),  // 3: auth.LogoutRequest
-	(*LogoutResponse)(nil), // 4: auth.LogoutResponse
+	(*TokenPair)(nil),            // 0: auth.TokenPair
+	(*LoginRequest)(nil),         // 1: auth.LoginRequest
+	(*RefreshRequest)(nil),       // 2: auth.RefreshRequest
+	(*LogoutRequest)(nil),        // 3: auth.LogoutRequest
+	(*LogoutResponse)(nil),       // 4: auth.LogoutResponse
+	(*ServiceTokenRequest)(nil),  // 5: auth.ServiceTokenRequest
+	(*ServiceTokenResponse)(nil), // 6: auth.ServiceTokenResponse
 }
 var file_proto_auth_proto_depIdxs = []int32{
 	1, // 0: auth.Auth.Login:input_type -> auth.LoginRequest
 	2, // 1: auth.Auth.Refresh:input_type -> auth.RefreshRequest
 	3, // 2: auth.Auth.Logout:input_type -> auth.LogoutRequest
-	0, // 3: auth.Auth.Login:output_type -> auth.TokenPair
-	0, // 4: auth.Auth.Refresh:output_type -> auth.TokenPair
-	4, // 5: auth.Auth.Logout:output_type -> auth.LogoutResponse
-	3, // [3:6] is the sub-list for method output_type
-	0, // [0:3] is the sub-list for method input_type
+	5, // 3: auth.Auth.ServiceToken:input_type -> auth.ServiceTokenRequest
+	0, // 4: auth.Auth.Login:output_type -> auth.TokenPair
+	0, // 5: auth.Auth.Refresh:output_type -> auth.TokenPair
+	4, // 6: auth.Auth.Logout:output_type -> auth.LogoutResponse
+	6, // 7: auth.Auth.ServiceToken:output_type -> auth.ServiceTokenResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -327,7 +443,7 @@ func file_proto_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_auth_proto_rawDesc), len(file_proto_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

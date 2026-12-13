@@ -153,6 +153,154 @@ func (x *WatchRequest) GetCourierId() string {
 	return ""
 }
 
+type NearbyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Center        *Position              `protobuf:"bytes,1,opt,name=center,proto3" json:"center,omitempty"`
+	RadiusM       float64                `protobuf:"fixed64,2,opt,name=radius_m,json=radiusM,proto3" json:"radius_m,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NearbyRequest) Reset() {
+	*x = NearbyRequest{}
+	mi := &file_proto_courier_location_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NearbyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NearbyRequest) ProtoMessage() {}
+
+func (x *NearbyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_courier_location_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NearbyRequest.ProtoReflect.Descriptor instead.
+func (*NearbyRequest) Descriptor() ([]byte, []int) {
+	return file_proto_courier_location_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *NearbyRequest) GetCenter() *Position {
+	if x != nil {
+		return x.Center
+	}
+	return nil
+}
+
+func (x *NearbyRequest) GetRadiusM() float64 {
+	if x != nil {
+		return x.RadiusM
+	}
+	return 0
+}
+
+type NearbyCourier struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CourierId     string                 `protobuf:"bytes,1,opt,name=courier_id,json=courierId,proto3" json:"courier_id,omitempty"`
+	Position      *Position              `protobuf:"bytes,2,opt,name=position,proto3" json:"position,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NearbyCourier) Reset() {
+	*x = NearbyCourier{}
+	mi := &file_proto_courier_location_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NearbyCourier) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NearbyCourier) ProtoMessage() {}
+
+func (x *NearbyCourier) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_courier_location_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NearbyCourier.ProtoReflect.Descriptor instead.
+func (*NearbyCourier) Descriptor() ([]byte, []int) {
+	return file_proto_courier_location_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *NearbyCourier) GetCourierId() string {
+	if x != nil {
+		return x.CourierId
+	}
+	return ""
+}
+
+func (x *NearbyCourier) GetPosition() *Position {
+	if x != nil {
+		return x.Position
+	}
+	return nil
+}
+
+type NearbyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Couriers      []*NearbyCourier       `protobuf:"bytes,1,rep,name=couriers,proto3" json:"couriers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NearbyResponse) Reset() {
+	*x = NearbyResponse{}
+	mi := &file_proto_courier_location_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NearbyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NearbyResponse) ProtoMessage() {}
+
+func (x *NearbyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_courier_location_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NearbyResponse.ProtoReflect.Descriptor instead.
+func (*NearbyResponse) Descriptor() ([]byte, []int) {
+	return file_proto_courier_location_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *NearbyResponse) GetCouriers() []*NearbyCourier {
+	if x != nil {
+		return x.Couriers
+	}
+	return nil
+}
+
 var File_proto_courier_location_proto protoreflect.FileDescriptor
 
 const file_proto_courier_location_proto_rawDesc = "" +
@@ -164,10 +312,20 @@ const file_proto_courier_location_proto_rawDesc = "" +
 	"\x03Ack\"-\n" +
 	"\fWatchRequest\x12\x1d\n" +
 	"\n" +
-	"courier_id\x18\x01 \x01(\tR\tcourierId2\x95\x01\n" +
+	"courier_id\x18\x01 \x01(\tR\tcourierId\"]\n" +
+	"\rNearbyRequest\x121\n" +
+	"\x06center\x18\x01 \x01(\v2\x19.courierlocation.PositionR\x06center\x12\x19\n" +
+	"\bradius_m\x18\x02 \x01(\x01R\aradiusM\"e\n" +
+	"\rNearbyCourier\x12\x1d\n" +
+	"\n" +
+	"courier_id\x18\x01 \x01(\tR\tcourierId\x125\n" +
+	"\bposition\x18\x02 \x01(\v2\x19.courierlocation.PositionR\bposition\"L\n" +
+	"\x0eNearbyResponse\x12:\n" +
+	"\bcouriers\x18\x01 \x03(\v2\x1e.courierlocation.NearbyCourierR\bcouriers2\xe0\x01\n" +
 	"\x0fCourierLocation\x12=\n" +
 	"\x06Report\x12\x19.courierlocation.Position\x1a\x14.courierlocation.Ack(\x010\x01\x12C\n" +
-	"\x05Watch\x12\x1d.courierlocation.WatchRequest\x1a\x19.courierlocation.Position0\x01B8\n" +
+	"\x05Watch\x12\x1d.courierlocation.WatchRequest\x1a\x19.courierlocation.Position0\x01\x12I\n" +
+	"\x06Nearby\x12\x1e.courierlocation.NearbyRequest\x1a\x1f.courierlocation.NearbyResponseB8\n" +
 	"\x1ccom.polyeats.courierlocationP\x01Z\x16courier-location/protob\x06proto3"
 
 var (
@@ -182,22 +340,30 @@ func file_proto_courier_location_proto_rawDescGZIP() []byte {
 	return file_proto_courier_location_proto_rawDescData
 }
 
-var file_proto_courier_location_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_proto_courier_location_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_proto_courier_location_proto_goTypes = []any{
-	(*Position)(nil),     // 0: courierlocation.Position
-	(*Ack)(nil),          // 1: courierlocation.Ack
-	(*WatchRequest)(nil), // 2: courierlocation.WatchRequest
+	(*Position)(nil),       // 0: courierlocation.Position
+	(*Ack)(nil),            // 1: courierlocation.Ack
+	(*WatchRequest)(nil),   // 2: courierlocation.WatchRequest
+	(*NearbyRequest)(nil),  // 3: courierlocation.NearbyRequest
+	(*NearbyCourier)(nil),  // 4: courierlocation.NearbyCourier
+	(*NearbyResponse)(nil), // 5: courierlocation.NearbyResponse
 }
 var file_proto_courier_location_proto_depIdxs = []int32{
-	0, // 0: courierlocation.CourierLocation.Report:input_type -> courierlocation.Position
-	2, // 1: courierlocation.CourierLocation.Watch:input_type -> courierlocation.WatchRequest
-	1, // 2: courierlocation.CourierLocation.Report:output_type -> courierlocation.Ack
-	0, // 3: courierlocation.CourierLocation.Watch:output_type -> courierlocation.Position
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	0, // 0: courierlocation.NearbyRequest.center:type_name -> courierlocation.Position
+	0, // 1: courierlocation.NearbyCourier.position:type_name -> courierlocation.Position
+	4, // 2: courierlocation.NearbyResponse.couriers:type_name -> courierlocation.NearbyCourier
+	0, // 3: courierlocation.CourierLocation.Report:input_type -> courierlocation.Position
+	2, // 4: courierlocation.CourierLocation.Watch:input_type -> courierlocation.WatchRequest
+	3, // 5: courierlocation.CourierLocation.Nearby:input_type -> courierlocation.NearbyRequest
+	1, // 6: courierlocation.CourierLocation.Report:output_type -> courierlocation.Ack
+	0, // 7: courierlocation.CourierLocation.Watch:output_type -> courierlocation.Position
+	5, // 8: courierlocation.CourierLocation.Nearby:output_type -> courierlocation.NearbyResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_proto_courier_location_proto_init() }
@@ -211,7 +377,7 @@ func file_proto_courier_location_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_courier_location_proto_rawDesc), len(file_proto_courier_location_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

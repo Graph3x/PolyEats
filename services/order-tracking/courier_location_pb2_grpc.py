@@ -44,6 +44,11 @@ class CourierLocationStub:
                 request_serializer=courier__location__pb2.WatchRequest.SerializeToString,
                 response_deserializer=courier__location__pb2.Position.FromString,
                 _registered_method=True)
+        self.Nearby = channel.unary_unary(
+                '/courierlocation.CourierLocation/Nearby',
+                request_serializer=courier__location__pb2.NearbyRequest.SerializeToString,
+                response_deserializer=courier__location__pb2.NearbyResponse.FromString,
+                _registered_method=True)
 
 
 class CourierLocationServicer:
@@ -61,6 +66,12 @@ class CourierLocationServicer:
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Nearby(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_CourierLocationServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -73,6 +84,11 @@ def add_CourierLocationServicer_to_server(servicer, server):
                     servicer.Watch,
                     request_deserializer=courier__location__pb2.WatchRequest.FromString,
                     response_serializer=courier__location__pb2.Position.SerializeToString,
+            ),
+            'Nearby': grpc.unary_unary_rpc_method_handler(
+                    servicer.Nearby,
+                    request_deserializer=courier__location__pb2.NearbyRequest.FromString,
+                    response_serializer=courier__location__pb2.NearbyResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -129,6 +145,33 @@ class CourierLocation:
             '/courierlocation.CourierLocation/Watch',
             courier__location__pb2.WatchRequest.SerializeToString,
             courier__location__pb2.Position.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def Nearby(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/courierlocation.CourierLocation/Nearby',
+            courier__location__pb2.NearbyRequest.SerializeToString,
+            courier__location__pb2.NearbyResponse.FromString,
             options,
             channel_credentials,
             insecure,

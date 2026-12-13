@@ -24,7 +24,7 @@ _sym_db = _symbol_database.Default()
 
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x16\x63ourier_location.proto\x12\x0f\x63ourierlocation\"$\n\x08Position\x12\x0b\n\x03lat\x18\x01 \x01(\x01\x12\x0b\n\x03lon\x18\x02 \x01(\x01\"\x05\n\x03\x41\x63k\"\"\n\x0cWatchRequest\x12\x12\n\ncourier_id\x18\x01 \x01(\t2\x95\x01\n\x0f\x43ourierLocation\x12=\n\x06Report\x12\x19.courierlocation.Position\x1a\x14.courierlocation.Ack(\x01\x30\x01\x12\x43\n\x05Watch\x12\x1d.courierlocation.WatchRequest\x1a\x19.courierlocation.Position0\x01\x42\x38\n\x1c\x63om.polyeats.courierlocationP\x01Z\x16\x63ourier-location/protob\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\x16\x63ourier_location.proto\x12\x0f\x63ourierlocation\"$\n\x08Position\x12\x0b\n\x03lat\x18\x01 \x01(\x01\x12\x0b\n\x03lon\x18\x02 \x01(\x01\"\x05\n\x03\x41\x63k\"\"\n\x0cWatchRequest\x12\x12\n\ncourier_id\x18\x01 \x01(\t\"L\n\rNearbyRequest\x12)\n\x06\x63\x65nter\x18\x01 \x01(\x0b\x32\x19.courierlocation.Position\x12\x10\n\x08radius_m\x18\x02 \x01(\x01\"P\n\rNearbyCourier\x12\x12\n\ncourier_id\x18\x01 \x01(\t\x12+\n\x08position\x18\x02 \x01(\x0b\x32\x19.courierlocation.Position\"B\n\x0eNearbyResponse\x12\x30\n\x08\x63ouriers\x18\x01 \x03(\x0b\x32\x1e.courierlocation.NearbyCourier2\xe0\x01\n\x0f\x43ourierLocation\x12=\n\x06Report\x12\x19.courierlocation.Position\x1a\x14.courierlocation.Ack(\x01\x30\x01\x12\x43\n\x05Watch\x12\x1d.courierlocation.WatchRequest\x1a\x19.courierlocation.Position0\x01\x12I\n\x06Nearby\x12\x1e.courierlocation.NearbyRequest\x1a\x1f.courierlocation.NearbyResponseB8\n\x1c\x63om.polyeats.courierlocationP\x01Z\x16\x63ourier-location/protob\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
@@ -38,6 +38,12 @@ if not _descriptor._USE_C_DESCRIPTORS:
   _globals['_ACK']._serialized_end=86
   _globals['_WATCHREQUEST']._serialized_start=88
   _globals['_WATCHREQUEST']._serialized_end=122
-  _globals['_COURIERLOCATION']._serialized_start=125
-  _globals['_COURIERLOCATION']._serialized_end=274
+  _globals['_NEARBYREQUEST']._serialized_start=124
+  _globals['_NEARBYREQUEST']._serialized_end=200
+  _globals['_NEARBYCOURIER']._serialized_start=202
+  _globals['_NEARBYCOURIER']._serialized_end=282
+  _globals['_NEARBYRESPONSE']._serialized_start=284
+  _globals['_NEARBYRESPONSE']._serialized_end=350
+  _globals['_COURIERLOCATION']._serialized_start=353
+  _globals['_COURIERLOCATION']._serialized_end=577
 # @@protoc_insertion_point(module_scope)
