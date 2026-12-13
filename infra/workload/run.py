@@ -366,6 +366,9 @@ def fulfil(order_id, feed, token):
     print(f"  {'WS':6} {COURIER_GATEWAY:52} connected")
 
     with courier:
+        # Dispatch only finds a courier who has reported a position near the restaurant.
+        if not drive(courier, TO_RESTAURANT[:1]):
+            return
         for fact, keys, leg in steps:
             report(order_id, fact, token)
             if not all(await_entry(feed, key, order_id, token) for key in keys):
@@ -389,6 +392,7 @@ def order():
     users = f"{GATEWAY}/user/users"
     restaurants = f"{GATEWAY}/restaurant/restaurants"
     addresses = f"{GATEWAY}/address/addresses"
+    couriers = f"{GATEWAY}/courier-profile/couriers"
     feeds = f"{GATEWAY}/notification-feed/feeds"
     feed = f"{feeds}/{customer_id}"
 
@@ -397,6 +401,8 @@ def order():
     call("POST", restaurants, {"name": "Bistro", "cuisine": "czech"}, token=token)
     located = SEED_ADDRESS | {"ownerType": "restaurant", "ownerId": customer_id}
     call("POST", addresses, located, token=token)
+    courier = {"name": "Courier", "vehicle": "bike", "status": "online"}
+    call("POST", couriers, courier, token=token)
     call("PUT", f"{feed}/email", expect=204, token=token)
     call("GET", f"{feeds}/acc-other", expect=403, token=token)
 
@@ -431,6 +437,7 @@ def order():
 
     call("DELETE", f"{users}/{customer_id}", token=token)
     call("DELETE", f"{restaurants}/{customer_id}", token=token)
+    call("DELETE", f"{couriers}/{customer_id}", expect=204, token=token)
 
 
 def gateway():
