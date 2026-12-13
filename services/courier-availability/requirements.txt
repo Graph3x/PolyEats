@@ -1,0 +1,11 @@
+grpcio==1.83.1
+httpx==0.29.0
+opentelemetry-distro==0.65b0
+opentelemetry-exporter-otlp==1.44.0
+opentelemetry-instrumentation-grpc==0.65b0
+opentelemetry-instrumentation-httpx==0.65b0
+opentelemetry-instrumentation-redis==0.65b0
+opentelemetry-instrumentation-urllib==0.65b0
+protobuf==7.36.1
+pyjwt[crypto]==2.15.1
+redis==8.2.0
