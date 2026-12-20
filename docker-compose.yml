@@ -129,8 +129,11 @@ services:
 
   eta:
     build: ./services/eta
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
     environment:
-      <<: [*otel, *jwks]
+      <<: [*otel, *jwks, *amqp]
       OTEL_SERVICE_NAME: eta
       ROUTING_ADDR: routing:9090
     healthcheck: *healthcheck

@@ -15,11 +15,13 @@ import (
 const (
 	routingTimeout = 5 * time.Second
 	handoverTime   = 2 * time.Minute
+	timePerOrder   = 3 * time.Minute
 )
 
 type etaServer struct {
 	pb.UnimplementedEtaServer
 	routing routingpb.RoutingClient
+	loads   *loadTracker
 }
 
 func (s *etaServer) Estimate(ctx context.Context, req *pb.EstimateRequest) (*pb.EstimateResponse, error) {
@@ -60,6 +62,10 @@ func (s *etaServer) Estimate(ctx context.Context, req *pb.EstimateRequest) (*pb.
 		departure := now.Add(toPickup)
 		if ready := time.Unix(req.GetPickupAt(), 0); req.GetPickupAt() != 0 && ready.After(departure) {
 			departure = ready
+		}
+		activeOrders := s.loads.activeOrders(req.GetPickup().GetOwner().GetId())
+		if cooked := now.Add(time.Duration(activeOrders) * timePerOrder); cooked.After(departure) {
+			departure = cooked
 		}
 		arrival = departure.Add(handoverTime + toDropoff)
 	}

@@ -19,10 +19,6 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-func healthHandler(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusOK)
-}
-
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -39,6 +35,11 @@ func main() {
 		log.Fatalf("routing client: %v", err)
 	}
 
+	loads, err := newLoadTracker(os.Getenv("AMQP_URL"))
+	if err != nil {
+		log.Fatalf("broker: %v", err)
+	}
+
 	lis, err := net.Listen("tcp", ":9090")
 	if err != nil {
 		log.Fatalf("grpc listen: %v", err)
@@ -47,10 +48,10 @@ func main() {
 	grpcServer := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
 		grpc.UnaryInterceptor(newVerifier(os.Getenv("JWKS_URL")).unaryInterceptor))
-	pb.RegisterEtaServer(grpcServer, &etaServer{routing: routingpb.NewRoutingClient(routingConn)})
+	pb.RegisterEtaServer(grpcServer, &etaServer{routing: routingpb.NewRoutingClient(routingConn), loads: loads})
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("/health", healthHandler)
+	mux.HandleFunc("/health", loads.health)
 	httpServer := &http.Server{Addr: ":8080", Handler: otelhttp.NewHandler(mux, "eta")}
 
 	serveErr := make(chan error, 2)
@@ -77,6 +78,7 @@ func main() {
 		log.Printf("http shutdown: %v", err)
 	}
 	_ = routingConn.Close()
+	_ = loads.close()
 	if err := shutdown(shutdownCtx); err != nil {
 		log.Printf("tracing shutdown: %v", err)
 	}
