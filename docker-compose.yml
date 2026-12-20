@@ -70,6 +70,7 @@ services:
       - ./services/order/db/schema.sql:/schemas/order.sql:ro
       - ./services/payment/db/schema.sql:/schemas/payment.sql:ro
       - ./services/dispatch/db/schema.sql:/schemas/dispatch.sql:ro
+      - ./services/capacity/db/schema.sql:/schemas/capacity.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -U polyeats"]
       interval: 5s
@@ -525,6 +526,23 @@ services:
       AUTH_CLIENT_SECRET: dispatch
       ROUTING_ADDR: routing:9090
       COURIER_AVAILABILITY_ADDR: courier-availability:9090
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
+  capacity:
+    build: ./services/capacity
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: [*otel, *jwks, *amqp]
+      OTEL_SERVICE_NAME: capacity
+      POSTGRES_URL: jdbc:postgresql://postgres:5432/capacity
+      POSTGRES_USER: capacity
+      POSTGRES_PASSWORD: capacity
     healthcheck: *healthcheck
     networks:
       - polyeats

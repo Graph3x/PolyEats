@@ -42,6 +42,10 @@ CREATE ROLE dispatch LOGIN PASSWORD 'dispatch';
 CREATE DATABASE dispatch OWNER dispatch;
 REVOKE CONNECT ON DATABASE dispatch FROM PUBLIC;
 
+CREATE ROLE capacity LOGIN PASSWORD 'capacity';
+CREATE DATABASE capacity OWNER capacity;
+REVOKE CONNECT ON DATABASE capacity FROM PUBLIC;
+
 \c address
 SET ROLE address;
 \i /schemas/address.sql
@@ -85,3 +89,7 @@ SET ROLE payment;
 \c dispatch
 SET ROLE dispatch;
 \i /schemas/dispatch.sql
+
+\c capacity
+SET ROLE capacity;
+\i /schemas/capacity.sql

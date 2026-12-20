@@ -25,6 +25,7 @@ var routes = map[string]string{
 	"order":               "http://order:8080",
 	"notification-feed":   "http://notification-feed:8080",
 	"order-event-ingress": "http://order-event-ingress:8080",
+	"capacity":            "http://capacity:8080",
 }
 
 var publicRoutes = map[string][]string{
