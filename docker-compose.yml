@@ -87,7 +87,7 @@ services:
     ports:
       - "127.0.0.1:15672:15672" # UI
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
       interval: 5s
       timeout: 3s
       retries: 10
