@@ -21,4 +21,12 @@ public class Order extends PanacheEntityBase {
     public boolean ready;
 
     public boolean assigned;
+
+    public static long countActive(String restaurantId) {
+        return count("restaurantId = ?1 and ready = false", restaurantId);
+    }
+
+    public static long countWaiting(String restaurantId) {
+        return count("restaurantId = ?1 and assigned = false", restaurantId);
+    }
 }
