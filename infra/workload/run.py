@@ -416,6 +416,7 @@ def order():
             placed, "placed", token
         ):
             fulfil(placed, feed, token)
+        call("GET", f"{GATEWAY}/capacity/restaurants/{customer_id}/load", token=token)
 
     # 1001 with NEIGHBOUR20 totals 801; the PSP stub declines totals ending in 1.
     declined = checkout(token, {"name": "Kulajda", "price": 1001}, 1)
