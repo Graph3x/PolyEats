@@ -10,6 +10,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import java.io.IOException;
+import java.util.Map;
 
 @ApplicationScoped
 public class LoadStore {
@@ -24,6 +25,9 @@ public class LoadStore {
         }
     }
 
+    public record Load(int activeOrders, int waitingOrders) {}
+
+    private static final String PREFIX = "load:";
     private static final String ACTIVE = "active_orders";
     private static final String WAITING = "waiting_orders";
 
@@ -44,13 +48,18 @@ public class LoadStore {
         }
     }
 
+    public Load find(String restaurantId) {
+        Map<String, Integer> counts = loads.hgetall(PREFIX + restaurantId);
+        return new Load(counts.getOrDefault(ACTIVE, 0), counts.getOrDefault(WAITING, 0));
+    }
+
     private void store(JsonNode body, String field) {
         JsonNode restaurantId = body.get("restaurant_id");
         JsonNode count = body.get(field);
         if (restaurantId == null || !restaurantId.isTextual() || count == null || !count.isInt()) {
             throw new Dropped("malformed body");
         }
-        loads.hset("load:" + restaurantId.asText(), field, count.asInt());
+        loads.hset(PREFIX + restaurantId.asText(), field, count.asInt());
     }
 
     private JsonNode parse(byte[] raw) {
