@@ -550,6 +550,32 @@ services:
     networks:
       - polyeats
 
+  surge-valkey:
+    image: valkey/valkey:9.1
+    command: ["valkey-server", "--requirepass", "surge"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "--no-auth-warning", "-a", "surge", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - polyeats
+
+  surge:
+    build: ./services/surge
+    depends_on:
+      surge-valkey:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    environment:
+      <<: [*otel, *jwks, *amqp]
+      OTEL_SERVICE_NAME: surge
+      VALKEY_URL: redis://:surge@surge-valkey:6379
+    healthcheck: *healthcheck
+    networks:
+      - polyeats
+
   external:
     build: ./infra/external
     healthcheck: *healthcheck
