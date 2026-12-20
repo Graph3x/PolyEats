@@ -1,5 +1,6 @@
 package com.polyeats.surge;
 
+import jakarta.inject.Inject;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.core.Response;
@@ -7,8 +8,10 @@ import jakarta.ws.rs.core.Response;
 @Path("/health")
 public class HealthResource {
 
+    @Inject Broker broker;
+
     @GET
     public Response health() {
-        return Response.ok().build();
+        return Response.status(broker.ready() ? 200 : 503).build();
     }
 }
