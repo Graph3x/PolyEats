@@ -7,6 +7,7 @@ from flask import Flask, Response, request
 
 MENU_URL = os.environ["MENU_URL"]
 PROMOTION_URL = os.environ["PROMOTION_URL"]
+SURGE_URL = os.environ["SURGE_URL"]
 
 app = Flask(__name__)
 client = httpx.Client(timeout=httpx.Timeout(5.0, connect=2.0))
@@ -89,11 +90,13 @@ def price():
     lines = [priced(line, menu.get(line["itemId"])) for line in body["lines"]]
     subtotal = sum(line["lineTotal"] for line in lines)
 
-    promotion = None
+    promotion, surge_percent = None, 0
     if any(line["available"] for line in lines):
         offers = fetch(f"{PROMOTION_URL}/promotions/eligible", caller, restaurant_id)
         promotion = min(offers, key=lambda p: (-p["percent"], p["code"]), default=None)
+        surge_percent = fetch(f"{SURGE_URL}/surge", caller, restaurant_id)["percent"]
     discount = subtotal * promotion["percent"] // 100 if promotion else 0
+    surge = (subtotal - discount) * surge_percent // 100
 
     return {
         "restaurantId": restaurant_id,
@@ -101,7 +104,9 @@ def price():
         "subtotal": subtotal,
         "promotion": promotion,
         "discount": discount,
-        "total": subtotal - discount,
+        "surgePercent": surge_percent,
+        "surge": surge,
+        "total": subtotal - discount + surge,
     }
 
 

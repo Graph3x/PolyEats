@@ -390,6 +390,7 @@ services:
       OTEL_SERVICE_NAME: pricing
       MENU_URL: http://menu:8080
       PROMOTION_URL: http://promotion:8080
+      SURGE_URL: http://surge:8080
     healthcheck: *healthcheck
     networks:
       - polyeats
