@@ -28,7 +28,7 @@ import java.util.List;
 @RestController
 class UserController {
 
-    record User(String accountId, String name, String email) {}
+    record User(String accountId, String name) {}
 
     private final JdbcTemplate jdbc;
     private final AddressClient addresses;
@@ -46,10 +46,9 @@ class UserController {
     @PostMapping("/users")
     User create(@AuthenticationPrincipal Jwt jwt, @RequestBody User user) {
         jdbc.update(
-                "INSERT INTO users (account_id, name, email) VALUES (?, ?, ?)",
+                "INSERT INTO users (account_id, name) VALUES (?, ?)",
                 jwt.getSubject(),
-                user.name(),
-                user.email());
+                user.name());
         return byId(jwt.getSubject());
     }
 
@@ -65,11 +64,7 @@ class UserController {
     User update(@AuthenticationPrincipal Jwt jwt, @PathVariable String id, @RequestBody User user) {
         requireOwner(jwt, id);
         byId(id);
-        jdbc.update(
-                "UPDATE users SET name = ?, email = ? WHERE account_id = ?",
-                user.name(),
-                user.email(),
-                id);
+        jdbc.update("UPDATE users SET name = ? WHERE account_id = ?", user.name(), id);
         return byId(id);
     }
 

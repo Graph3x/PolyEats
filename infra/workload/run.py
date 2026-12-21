@@ -116,7 +116,7 @@ def user():
 
     users = f"{GATEWAY}/user/users"
     me = f"{users}/{customer_id}"
-    profile = {"name": "Customer", "email": CUSTOMER["email"]}
+    profile = {"name": "Customer"}
 
     call("POST", users, profile, token=token)
     call("POST", users, profile, expect=409, token=token)
@@ -201,7 +201,7 @@ def review():
 
     users = f"{GATEWAY}/user/users"
     restaurants = f"{GATEWAY}/restaurant/restaurants"
-    call("POST", users, {"name": "Reviewer", "email": CUSTOMER["email"]}, token=token)
+    call("POST", users, {"name": "Reviewer"}, token=token)
     call("POST", restaurants, {"name": "Bistro", "cuisine": "czech"}, token=token)
 
     reviews = f"{GATEWAY}/review/reviews"
@@ -246,7 +246,7 @@ def cart():
     call("PUT", line, {"quantity": 2}, token=token)
     call("GET", mine, expect=422, token=token)
 
-    call("POST", users, {"name": "Customer", "email": CUSTOMER["email"]}, token=token)
+    call("POST", users, {"name": "Customer"}, token=token)
     call("POST", addresses, SEED_ADDRESS | {"ownerId": customer_id}, token=token)
 
     call("PUT", line, {"quantity": 0}, expect=400, token=token)
@@ -396,7 +396,7 @@ def order():
     feeds = f"{GATEWAY}/notification-feed/feeds"
     feed = f"{feeds}/{customer_id}"
 
-    call("POST", users, {"name": "Customer", "email": CUSTOMER["email"]}, token=token)
+    call("POST", users, {"name": "Customer"}, token=token)
     call("POST", addresses, SEED_ADDRESS | {"ownerId": customer_id}, token=token)
     call("POST", restaurants, {"name": "Bistro", "cuisine": "czech"}, token=token)
     located = SEED_ADDRESS | {"ownerType": "restaurant", "ownerId": customer_id}
