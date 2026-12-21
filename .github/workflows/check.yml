@@ -71,6 +71,9 @@ jobs:
 
   stack:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v7
 
@@ -80,8 +83,18 @@ jobs:
 
       - run: pip install -r requirements.txt
 
+      - name: log in to the image registry
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: pull the images of unchanged services
+        run: bash infra/tools/images.sh pull
+
       - name: start the containers
-        run: docker compose up -d --build --wait --wait-timeout 300
+        run: docker compose up -d --wait --wait-timeout 300
+
+      - name: push the newly built images
+        if: ${{ !github.event.pull_request.head.repo.fork }}
+        run: bash infra/tools/images.sh push
 
       - name: run the testing workload
         run: python infra/workload/run.py
