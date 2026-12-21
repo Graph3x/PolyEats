@@ -22,6 +22,7 @@ import jakarta.ws.rs.core.Response;
 
 import org.eclipse.microprofile.jwt.JsonWebToken;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
+import org.hibernate.exception.ConstraintViolationException;
 import org.jboss.resteasy.reactive.ClientWebApplicationException;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
@@ -102,7 +103,7 @@ public class OrderResource {
             stored.lineTotal = line.lineTotal();
             order.lines.add(stored);
         }
-        order.persist();
+        order.persistAndFlush();
         return order;
     }
 
@@ -118,6 +119,11 @@ public class OrderResource {
                                 .build());
         QuarkusTransaction.requiringNew()
                 .run(() -> Order.update("sagaStarted = true where orderId = ?1", order.orderId));
+    }
+
+    @ServerExceptionMapper
+    public Response checkoutInProgress(ConstraintViolationException e) {
+        return Response.status("23505".equals(e.getSQLState()) ? 409 : 500).build();
     }
 
     @ServerExceptionMapper

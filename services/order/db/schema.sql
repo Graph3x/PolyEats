@@ -6,7 +6,7 @@ CREATE TABLE orders (
   saga_started  BOOLEAN NOT NULL DEFAULT FALSE
 );
 
-CREATE INDEX orders_unstarted ON orders (account_id) WHERE NOT saga_started;
+CREATE UNIQUE INDEX orders_unstarted ON orders (account_id, restaurant_id) WHERE NOT saga_started;
 
 CREATE TABLE order_lines (
   order_id   TEXT NOT NULL REFERENCES orders (order_id) ON DELETE CASCADE,
