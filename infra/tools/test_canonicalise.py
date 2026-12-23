@@ -173,10 +173,58 @@ def test_minimal_document_is_valid():
             lambda d: d["edges"][0].update(type="grpc", callee="svc", pattern=[]),
             "'grpc' edges need a non-empty 'pattern'",
         ),
+        (
+            lambda d: d["nodes"].append(node(id="idle", kind="service", language="go")),
+            "node 'idle': has no edges",
+        ),
     ],
 )
 def test_validation_rule_fires(mutate, expected):
     data = document()
+    mutate(data)
+    assert expected in errors_for(data)
+
+
+def broker_document():
+    data = document()
+    data["nodes"] += [
+        node(id="mq", kind="broker", stack="rabbitmq"),
+        node(id="dest:mq:x", kind="destination", broker="mq", native_kind="exchange"),
+    ]
+    data["edges"].append(
+        edge(
+            caller="svc",
+            caller_endpoint="Svc/Get",
+            callee="dest:mq:x",
+            type="async",
+            routing_key="k.one",
+        )
+    )
+    return data
+
+
+def test_broker_document_is_valid():
+    assert errors_for(broker_document()) == ""
+
+
+@pytest.mark.parametrize(
+    "mutate, expected",
+    [
+        (lambda d: d["nodes"][3].update(broker="svc"), "is not a broker node"),
+        (lambda d: d["nodes"][3].update(broker=None), "is not a broker node"),
+        (
+            lambda d: d["nodes"][3].update(id="dest:other:x"),
+            "must start with 'dest:mq:'",
+        ),
+        (lambda d: d["edges"][1].update(callee="mq"), "brokers carry no edges"),
+        (
+            lambda d: d["nodes"].append(node(id="mq2", kind="broker")),
+            "node 'mq2': no destination references it",
+        ),
+    ],
+)
+def test_reference_rule_fires(mutate, expected):
+    data = broker_document()
     mutate(data)
     assert expected in errors_for(data)
 

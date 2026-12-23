@@ -137,6 +137,33 @@ class Formatter:
 
         self._validate_nodes(nodes)
         self._validate_edges(edges, kinds)
+        self._validate_references(nodes, edges, kinds)
+
+    def _validate_references(self, nodes: list, edges: list, kinds: dict) -> None:
+        ends = {edge.get(end) for edge in edges for end in ("caller", "callee")}
+        hosts = {
+            node.get("broker") for node in nodes if node.get("kind") == "destination"
+        }
+        for node in nodes:
+            node_id, kind = node.get("id"), node.get("kind")
+            if not node_id:
+                continue
+            where = f"node {node_id!r}"
+            if kind == "broker":
+                if node_id in ends:
+                    self.errors.append(f"{where}: brokers carry no edges")
+                if node_id not in hosts:
+                    self.errors.append(f"{where}: no destination references it")
+            elif node_id not in ends:
+                self.errors.append(f"{where}: has no edges")
+            if kind == "destination":
+                broker = node.get("broker")
+                if kinds.get(broker) != "broker":
+                    self.errors.append(
+                        f"{where}: broker {broker!r} is not a broker node"
+                    )
+                elif not node_id.startswith(f"dest:{broker}:"):
+                    self.errors.append(f"{where}: id must start with 'dest:{broker}:'")
 
     def validate_edge_ends(self) -> None:
         for index, edge in enumerate(self.data["edges"]):
