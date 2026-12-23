@@ -1696,6 +1696,25 @@
       "observed": false
     },
     {
+      "id": "courier-profile.order-state.93efe6",
+      "caller": "courier-profile",
+      "caller_endpoint": "DELETE /couriers/{id}",
+      "callee": "order-state",
+      "callee_endpoint": "GET /orders/open",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "cross-file-constant"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "dest:rabbitmq:capacity.capacity.2b4ec5",
       "caller": "dest:rabbitmq:capacity",
       "caller_endpoint": null,
@@ -4546,6 +4565,22 @@
       "observed": false
     },
     {
+      "id": "order-state.db:order-state.e3f38c",
+      "caller": "order-state",
+      "caller_endpoint": "GET /orders/open",
+      "callee": "db:order-state",
+      "callee_endpoint": "orders",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "order-state.db:order-state.f54fba",
       "caller": "order-state",
       "caller_endpoint": "OrderState/Create",
@@ -5579,6 +5614,25 @@
       "observed": false
     },
     {
+      "id": "restaurant.order-state.f03485",
+      "caller": "restaurant",
+      "caller_endpoint": "DELETE /restaurants/{id}",
+      "callee": "order-state",
+      "callee_endpoint": "GET /orders/open",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "literal-url"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
       "id": "restaurant.review.309c98",
       "caller": "restaurant",
       "caller_endpoint": "DELETE /restaurants/{id}",
@@ -6035,60 +6089,6 @@
         "client-wrapper",
         "literal-url"
       ],
-      "routing_key": null,
-      "headers": null,
-      "selector": null,
-      "role": null,
-      "derived_from": null,
-      "static": true,
-      "observed": false
-    },
-    {
-      "id": null,
-      "caller": "restaurant",
-      "caller_endpoint": "DELETE /restaurants/{id}",
-      "callee": "order-state",
-      "callee_endpoint": "GET /orders/open",
-      "type": "rest",
-      "pattern": [
-        "client-wrapper",
-        "literal-url"
-      ],
-      "routing_key": null,
-      "headers": null,
-      "selector": null,
-      "role": null,
-      "derived_from": null,
-      "static": true,
-      "observed": false
-    },
-    {
-      "id": null,
-      "caller": "courier-profile",
-      "caller_endpoint": "DELETE /couriers/{id}",
-      "callee": "order-state",
-      "callee_endpoint": "GET /orders/open",
-      "type": "rest",
-      "pattern": [
-        "client-wrapper",
-        "cross-file-constant"
-      ],
-      "routing_key": null,
-      "headers": null,
-      "selector": null,
-      "role": null,
-      "derived_from": null,
-      "static": true,
-      "observed": false
-    },
-    {
-      "id": null,
-      "caller": "order-state",
-      "caller_endpoint": "GET /orders/open",
-      "callee": "db:order-state",
-      "callee_endpoint": "orders",
-      "type": "query",
-      "pattern": null,
       "routing_key": null,
       "headers": null,
       "selector": null,
