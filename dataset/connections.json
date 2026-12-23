@@ -6042,6 +6042,60 @@
       "derived_from": null,
       "static": true,
       "observed": false
+    },
+    {
+      "id": null,
+      "caller": "restaurant",
+      "caller_endpoint": "DELETE /restaurants/{id}",
+      "callee": "order-state",
+      "callee_endpoint": "GET /orders/open",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "literal-url"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": null,
+      "caller": "courier-profile",
+      "caller_endpoint": "DELETE /couriers/{id}",
+      "callee": "order-state",
+      "callee_endpoint": "GET /orders/open",
+      "type": "rest",
+      "pattern": [
+        "client-wrapper",
+        "cross-file-constant"
+      ],
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
+    },
+    {
+      "id": null,
+      "caller": "order-state",
+      "caller_endpoint": "GET /orders/open",
+      "callee": "db:order-state",
+      "callee_endpoint": "orders",
+      "type": "query",
+      "pattern": null,
+      "routing_key": null,
+      "headers": null,
+      "selector": null,
+      "role": null,
+      "derived_from": null,
+      "static": true,
+      "observed": false
     }
   ]
 }
