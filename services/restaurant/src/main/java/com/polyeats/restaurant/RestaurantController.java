@@ -34,13 +34,19 @@ class RestaurantController {
     private final AddressClient addresses;
     private final ReviewClient reviews;
     private final MenuClient menu;
+    private final OrderStateClient orders;
 
     RestaurantController(
-            JdbcTemplate jdbc, AddressClient addresses, ReviewClient reviews, MenuClient menu) {
+            JdbcTemplate jdbc,
+            AddressClient addresses,
+            ReviewClient reviews,
+            MenuClient menu,
+            OrderStateClient orders) {
         this.jdbc = jdbc;
         this.addresses = addresses;
         this.reviews = reviews;
         this.menu = menu;
+        this.orders = orders;
     }
 
     @GetMapping("/health")
@@ -93,6 +99,9 @@ class RestaurantController {
     @DeleteMapping("/restaurants/{id}")
     void delete(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
         requireOwner(jwt, id);
+        if (orders.hasOpenOrders(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT);
+        }
         reviews.deleteByRestaurant(id);
         addresses.deleteByRestaurant(id);
         menu.deleteByRestaurant(id);
