@@ -4,6 +4,7 @@ import io.quarkus.security.Authenticated;
 
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.ClientErrorException;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.ForbiddenException;
 import jakarta.ws.rs.GET;
@@ -15,7 +16,9 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.core.Response;
 
 import org.eclipse.microprofile.jwt.JsonWebToken;
+import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.hibernate.exception.ConstraintViolationException;
+import org.jboss.resteasy.reactive.ClientWebApplicationException;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
 @Path("/couriers")
@@ -25,6 +28,8 @@ public class CourierResource {
     public record NewStatus(String status) {}
 
     @Inject JsonWebToken jwt;
+
+    @Inject @RestClient OrderStateClient orders;
 
     @POST
     @Transactional
@@ -69,6 +74,9 @@ public class CourierResource {
     @Transactional
     public void delete(@PathParam("id") String id) {
         requireOwner(id);
+        if (orders.open(id) > 0) {
+            throw new ClientErrorException(Response.Status.CONFLICT);
+        }
         Courier.deleteById(id);
     }
 
@@ -81,5 +89,10 @@ public class CourierResource {
     @ServerExceptionMapper
     public Response invalidCourier(ConstraintViolationException e) {
         return Response.status("23505".equals(e.getSQLState()) ? 409 : 400).build();
+    }
+
+    @ServerExceptionMapper
+    public Response dependencyFailed(ClientWebApplicationException e) {
+        return Response.status(502).build();
     }
 }
