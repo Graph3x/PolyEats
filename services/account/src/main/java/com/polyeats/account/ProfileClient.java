@@ -14,9 +14,9 @@ class ProfileClient {
 
     private static final List<String> PROFILES =
             List.of(
-                    "http://user:8080/users/{id}",
+                    "http://courier-profile:8080/couriers/{id}",
                     "http://restaurant:8080/restaurants/{id}",
-                    "http://courier-profile:8080/couriers/{id}");
+                    "http://user:8080/users/{id}");
 
     private final RestTemplate rest;
 
