@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"sync/atomic"
+	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 	"go.opentelemetry.io/otel"
@@ -23,6 +25,7 @@ const (
 	assignedKey    = "courier.assigned"
 	prefetch       = 10
 	deliveryLimit  = 5
+	reconnectDelay = 2 * time.Second
 
 	durable    = true
 	autoDelete = true
@@ -64,49 +67,66 @@ func (c headerCarrier) Keys() []string {
 	return keys
 }
 
-type broker struct {
+type session struct {
 	conn      *amqp.Connection
 	publisher *amqp.Channel
 	consumer  *amqp.Channel
-	tracer    trace.Tracer
+	closed    chan *amqp.Error
+}
+
+type broker struct {
+	url      string
+	current  atomic.Pointer[session]
+	handlers map[string]handler
+	tracer   trace.Tracer
 }
 
 func newBroker(url string) (*broker, error) {
+	s, err := connect(url)
+	if err != nil {
+		return nil, err
+	}
+	b := &broker{url: url, tracer: otel.Tracer("dispatch")}
+	b.current.Store(s)
+	return b, nil
+}
+
+func connect(url string) (*session, error) {
 	conn, err := amqp.Dial(url)
 	if err != nil {
 		return nil, err
 	}
-	b := &broker{conn: conn, tracer: otel.Tracer("dispatch")}
-	if err := b.declare(); err != nil {
+	s := &session{conn: conn, closed: conn.NotifyClose(make(chan *amqp.Error, 1))}
+	if err := s.declare(); err != nil {
 		_ = conn.Close()
 		return nil, err
 	}
-	return b, nil
+	return s, nil
 }
 
-func (b *broker) declare() error {
+func (s *session) declare() error {
 	var err error
-	if b.publisher, err = b.conn.Channel(); err != nil {
+	if s.publisher, err = s.conn.Channel(); err != nil {
 		return err
 	}
-	if err = b.publisher.ExchangeDeclare(eventsExchange, amqp.ExchangeTopic, durable, !autoDelete, !internal, !noWait, nil); err != nil {
+	if err = s.publisher.ExchangeDeclare(eventsExchange, amqp.ExchangeTopic, durable, !autoDelete, !internal, !noWait, nil); err != nil {
 		return err
 	}
-	if err = b.publisher.Confirm(!noWait); err != nil {
+	if err = s.publisher.Confirm(!noWait); err != nil {
 		return err
 	}
-	if b.consumer, err = b.conn.Channel(); err != nil {
+	if s.consumer, err = s.conn.Channel(); err != nil {
 		return err
 	}
 	arguments := amqp.Table{"x-queue-type": "quorum", "x-delivery-limit": deliveryLimit}
-	if _, err = b.consumer.QueueDeclare(queueName, durable, !autoDelete, !exclusive, !noWait, arguments); err != nil {
+	if _, err = s.consumer.QueueDeclare(queueName, durable, !autoDelete, !exclusive, !noWait, arguments); err != nil {
 		return err
 	}
-	return b.consumer.Qos(prefetch, 0, !global)
+	return s.consumer.Qos(prefetch, 0, !global)
 }
 
 func (b *broker) health(w http.ResponseWriter, r *http.Request) {
-	if b.conn.IsClosed() {
+	if b.current.Load().conn.IsClosed() {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
@@ -114,21 +134,51 @@ func (b *broker) health(w http.ResponseWriter, r *http.Request) {
 }
 
 func (b *broker) consume(handlers map[string]handler) error {
-	for key := range handlers {
-		if err := b.consumer.QueueBind(queueName, key, eventsExchange, !noWait, nil); err != nil {
+	b.handlers = handlers
+	s := b.current.Load()
+	if err := b.subscribe(s); err != nil {
+		return err
+	}
+	go b.supervise(s)
+	return nil
+}
+
+func (b *broker) subscribe(s *session) error {
+	for key := range b.handlers {
+		if err := s.consumer.QueueBind(queueName, key, eventsExchange, !noWait, nil); err != nil {
 			return err
 		}
 	}
-	deliveries, err := b.consumer.Consume(queueName, "", !autoAck, !exclusive, !noLocal, !noWait, nil)
+	deliveries, err := s.consumer.Consume(queueName, "", !autoAck, !exclusive, !noLocal, !noWait, nil)
 	if err != nil {
 		return err
 	}
 	go func() {
 		for delivery := range deliveries {
-			b.deliver(delivery, handlers[delivery.RoutingKey])
+			b.deliver(delivery, b.handlers[delivery.RoutingKey])
 		}
 	}()
 	return nil
+}
+
+// A graceful close sends no error, so only a lost connection is redialled.
+func (b *broker) supervise(s *session) {
+	for lost := range s.closed {
+		log.Printf("broker connection lost: %v", lost)
+		for {
+			time.Sleep(reconnectDelay)
+			next, err := connect(b.url)
+			if err == nil {
+				b.current.Store(next)
+				if err = b.subscribe(next); err == nil {
+					go b.supervise(next)
+					return
+				}
+				_ = next.conn.Close()
+			}
+			log.Printf("broker reconnect: %v", err)
+		}
+	}
 }
 
 func (b *broker) deliver(delivery amqp.Delivery, handle handler) {
@@ -186,7 +236,7 @@ func (b *broker) publish(ctx context.Context, key string, body []byte) error {
 		Body:         body,
 	}
 
-	confirmation, err := b.publisher.PublishWithDeferredConfirmWithContext(ctx, eventsExchange, key, !mandatory, !immediate, message)
+	confirmation, err := b.current.Load().publisher.PublishWithDeferredConfirmWithContext(ctx, eventsExchange, key, !mandatory, !immediate, message)
 	if err == nil {
 		var acked bool
 		acked, err = confirmation.WaitContext(ctx)
@@ -202,5 +252,5 @@ func (b *broker) publish(ctx context.Context, key string, body []byte) error {
 }
 
 func (b *broker) close() error {
-	return b.conn.Close()
+	return b.current.Load().conn.Close()
 }
