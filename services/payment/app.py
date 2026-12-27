@@ -2,6 +2,7 @@ import json
 import logging
 import os
 import threading
+import time
 from collections.abc import Callable
 from typing import Any
 
@@ -20,6 +21,7 @@ QUEUE = "payment"
 BINDINGS = ("payment.cmd.authorize", "payment.cmd.refund")
 QUEUE_ARGUMENTS = {"x-queue-type": "quorum", "x-delivery-limit": 5}
 PREFETCH = 10
+RECONNECT_DELAY = 2
 ROUTING_KEY = "messaging.rabbitmq.destination.routing_key"
 PUBLISHED = pika.BasicProperties(
     content_type="application/json", delivery_mode=pika.DeliveryMode.Persistent
@@ -155,4 +157,10 @@ def consume() -> None:
 if __name__ == "__main__":
     server = {"host": "0.0.0.0", "port": 8080}
     threading.Thread(target=app.run, kwargs=server, daemon=True).start()
-    consume()
+    while True:
+        try:
+            consume()
+        except pika.exceptions.AMQPError as e:
+            ready.clear()
+            log.warning("broker connection lost, reconnecting: %r", e)
+            time.sleep(RECONNECT_DELAY)
