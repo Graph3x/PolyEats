@@ -26,6 +26,49 @@ jobs:
 
       - run: python infra/tools/canonicalise.py --check dataset/connections.json
 
+  protos:
+    runs-on: ubuntu-latest
+    env:
+      PROTOC_VERSION: "21.12"
+      PROTOC_GEN_GO_VERSION: v1.36.12
+      PROTOC_GEN_GO_GRPC_VERSION: v1.6.2
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: services/auth/go.mod
+          cache: false
+
+      - run: |
+          go install "google.golang.org/protobuf/cmd/protoc-gen-go@$PROTOC_GEN_GO_VERSION"
+          go install "google.golang.org/grpc/cmd/protoc-gen-go-grpc@$PROTOC_GEN_GO_GRPC_VERSION"
+
+      - run: |
+          curl -fsSLo "$RUNNER_TEMP/protoc.zip" "https://github.com/protocolbuffers/protobuf/releases/download/v$PROTOC_VERSION/protoc-$PROTOC_VERSION-linux-x86_64.zip"
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+
+      - name: delete the generated files
+        run: git ls-files -z '*.pb.go' '*_pb2.py' '*_pb2.pyi' '*_pb2_grpc.py' 'services/*/src/main/proto/*.proto' | xargs -0 rm --
+
+      - run: bash proto/build.sh
+
+      - name: check the generated files match the committed ones
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git status --short
+            git diff
+            exit 1
+          fi
+
   go:
     runs-on: ubuntu-latest
     strategy:
