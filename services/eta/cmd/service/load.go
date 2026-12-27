@@ -7,6 +7,8 @@ import (
 	"log"
 	"net/http"
 	"sync"
+	"sync/atomic"
+	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 	"go.opentelemetry.io/otel"
@@ -18,6 +20,7 @@ import (
 const (
 	eventsExchange = "events"
 	loadKey        = "capacity.restaurant_load"
+	reconnectDelay = 2 * time.Second
 
 	durable    = true
 	autoDelete = true
@@ -53,7 +56,8 @@ func (c headerCarrier) Keys() []string {
 }
 
 type loadTracker struct {
-	conn   *amqp.Connection
+	url    string
+	conn   atomic.Pointer[amqp.Connection]
 	tracer trace.Tracer
 
 	mu     sync.RWMutex
@@ -61,20 +65,47 @@ type loadTracker struct {
 }
 
 func newLoadTracker(url string) (*loadTracker, error) {
-	conn, err := amqp.Dial(url)
+	t := &loadTracker{url: url, tracer: otel.Tracer("eta"), active: map[string]int{}}
+	closed, err := t.connect()
 	if err != nil {
 		return nil, err
 	}
-	t := &loadTracker{conn: conn, tracer: otel.Tracer("eta"), active: map[string]int{}}
-	if err := t.consume(); err != nil {
-		_ = conn.Close()
-		return nil, err
-	}
+	go t.supervise(closed)
 	return t, nil
 }
 
-func (t *loadTracker) consume() error {
-	channel, err := t.conn.Channel()
+func (t *loadTracker) connect() (chan *amqp.Error, error) {
+	conn, err := amqp.Dial(t.url)
+	if err != nil {
+		return nil, err
+	}
+	closed := conn.NotifyClose(make(chan *amqp.Error, 1))
+	if err := t.consume(conn); err != nil {
+		_ = conn.Close()
+		return nil, err
+	}
+	t.conn.Store(conn)
+	return closed, nil
+}
+
+// A graceful close sends no error, so only a lost connection is redialled.
+func (t *loadTracker) supervise(closed chan *amqp.Error) {
+	for lost := range closed {
+		log.Printf("broker connection lost: %v", lost)
+		for {
+			time.Sleep(reconnectDelay)
+			next, err := t.connect()
+			if err == nil {
+				go t.supervise(next)
+				return
+			}
+			log.Printf("broker reconnect: %v", err)
+		}
+	}
+}
+
+func (t *loadTracker) consume(conn *amqp.Connection) error {
+	channel, err := conn.Channel()
 	if err != nil {
 		return err
 	}
@@ -137,7 +168,7 @@ func (t *loadTracker) activeOrders(restaurantID string) int {
 }
 
 func (t *loadTracker) health(w http.ResponseWriter, r *http.Request) {
-	if t.conn.IsClosed() {
+	if t.conn.Load().IsClosed() {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
@@ -145,5 +176,5 @@ func (t *loadTracker) health(w http.ResponseWriter, r *http.Request) {
 }
 
 func (t *loadTracker) close() error {
-	return t.conn.Close()
+	return t.conn.Load().Close()
 }
