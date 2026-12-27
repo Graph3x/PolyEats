@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"errors"
+	"log"
 	"net/http"
+	"sync/atomic"
+	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 	"go.opentelemetry.io/otel"
@@ -14,6 +17,7 @@ import (
 
 const (
 	eventsExchange = "events"
+	reconnectDelay = 2 * time.Second
 
 	durable    = true
 	autoDelete = true
@@ -44,33 +48,68 @@ func (c headerCarrier) Keys() []string {
 	return keys
 }
 
-type broker struct {
+type session struct {
 	conn    *amqp.Connection
 	channel *amqp.Channel
+	closed  chan *amqp.Error
+}
+
+type broker struct {
+	url     string
+	current atomic.Pointer[session]
 	tracer  trace.Tracer
 }
 
 func newBroker(url string) (*broker, error) {
+	s, err := dial(url)
+	if err != nil {
+		return nil, err
+	}
+	b := &broker{url: url, tracer: otel.Tracer("order-event-ingress")}
+	b.current.Store(s)
+	go b.supervise(s)
+	return b, nil
+}
+
+func dial(url string) (*session, error) {
 	conn, err := amqp.Dial(url)
 	if err != nil {
 		return nil, err
 	}
-	channel, err := conn.Channel()
+	s := &session{conn: conn, closed: conn.NotifyClose(make(chan *amqp.Error, 1))}
+	s.channel, err = conn.Channel()
 	if err == nil {
-		err = channel.ExchangeDeclare(eventsExchange, amqp.ExchangeTopic, durable, !autoDelete, !internal, !noWait, nil)
+		err = s.channel.ExchangeDeclare(eventsExchange, amqp.ExchangeTopic, durable, !autoDelete, !internal, !noWait, nil)
 	}
 	if err == nil {
-		err = channel.Confirm(!noWait)
+		err = s.channel.Confirm(!noWait)
 	}
 	if err != nil {
 		_ = conn.Close()
 		return nil, err
 	}
-	return &broker{conn: conn, channel: channel, tracer: otel.Tracer("order-event-ingress")}, nil
+	return s, nil
+}
+
+// A graceful close sends no error, so only a lost connection is redialled.
+func (b *broker) supervise(s *session) {
+	for lost := range s.closed {
+		log.Printf("broker connection lost: %v", lost)
+		for {
+			time.Sleep(reconnectDelay)
+			next, err := dial(b.url)
+			if err == nil {
+				b.current.Store(next)
+				go b.supervise(next)
+				return
+			}
+			log.Printf("broker reconnect: %v", err)
+		}
+	}
 }
 
 func (b *broker) health(w http.ResponseWriter, r *http.Request) {
-	if b.conn.IsClosed() {
+	if b.current.Load().conn.IsClosed() {
 		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
@@ -98,7 +137,7 @@ func (b *broker) publish(ctx context.Context, key string, body []byte) error {
 		Body:         body,
 	}
 
-	confirmation, err := b.channel.PublishWithDeferredConfirmWithContext(ctx, eventsExchange, key, !mandatory, !immediate, message)
+	confirmation, err := b.current.Load().channel.PublishWithDeferredConfirmWithContext(ctx, eventsExchange, key, !mandatory, !immediate, message)
 	if err == nil {
 		var acked bool
 		acked, err = confirmation.WaitContext(ctx)
@@ -114,5 +153,5 @@ func (b *broker) publish(ctx context.Context, key string, body []byte) error {
 }
 
 func (b *broker) close() error {
-	return b.conn.Close()
+	return b.current.Load().conn.Close()
 }
